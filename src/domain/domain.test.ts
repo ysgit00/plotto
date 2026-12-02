@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BackupError, exportProjectFile, importProjectFile } from './backup';
 import { exportTimeline } from './exportText';
 import { parseInline, parseLines, parseMarkdown, serializeLines, toPlainText, type Line } from './markdown';
 import * as P from './project';
@@ -109,5 +110,33 @@ describe('exportTimeline', () => {
     expect(exportTimeline(q, tid, { format: 'text', withDescription: true, numbered: false })).toBe(
       '타임라인 1 — 여름 단편\n\n지도 발견\n   다락에서 낡은 지도\n\n장소 소멸\n',
     );
+  });
+});
+
+describe('backup', () => {
+  it('내보낸 파일을 가져오면 같은 내용의 새 프로젝트가 된다', () => {
+    const { p, a, tid } = setup();
+    const q = P.placeCard(p, tid, a);
+    const imported = importProjectFile(exportProjectFile(q));
+    expect(imported.id).not.toBe(q.id);
+    expect(imported.name).toBe(q.name);
+    expect(imported.cards).toEqual(q.cards);
+    expect(imported.timelines).toEqual(q.timelines);
+  });
+
+  it('없는 카드를 가리키는 배치는 버린다', () => {
+    const { p, a, tid } = setup();
+    const file = JSON.parse(exportProjectFile(P.placeCard(p, tid, a)));
+    file.project.timelines[0].items.push({ id: 'x', cardId: 'missing' });
+    expect(importProjectFile(JSON.stringify(file)).timelines[0].items.map((i) => i.cardId)).toEqual([a]);
+  });
+
+  it.each([
+    ['not json', 'JSON 파일이 아닙니다.'],
+    ['{"format":"other"}', 'Plotto 백업 파일이 아닙니다.'],
+    ['{"format":"plotto","schemaVersion":99,"project":{}}', '더 새로운 버전의 Plotto 에서 만든 파일입니다.'],
+    ['{"format":"plotto","schemaVersion":1,"project":{"name":"x"}}', '프로젝트 데이터가 손상되었습니다.'],
+  ])('잘못된 파일은 거부한다: %s', (text, message) => {
+    expect(() => importProjectFile(text)).toThrow(new BackupError(message));
   });
 });

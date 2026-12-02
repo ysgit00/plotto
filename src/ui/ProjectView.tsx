@@ -17,6 +17,7 @@ import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
 import { CardEditor } from './CardEditor';
 import { CardPool, POOL_PREFIX } from './CardPool';
+import { downloadProject } from './download';
 import { ExportView } from './ExportView';
 import { InlineEdit } from './InlineEdit';
 import { ConfirmDialog } from './Modal';
@@ -91,6 +92,9 @@ export function ProjectView({ project }: { project: Project }) {
         <h1 className="grow">
           <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
         </h1>
+        <button type="button" onClick={() => downloadProject(project)} title="프로젝트 백업 파일(.json) 내려받기">
+          백업
+        </button>
         <button type="button" className="primary" onClick={() => setExporting(true)} disabled={!timeline}>
           출력
         </button>

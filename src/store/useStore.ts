@@ -11,6 +11,7 @@ type State = {
 
 type Actions = {
   createProject: (name: string) => void;
+  importProject: (project: Project) => void;
   openProject: (id: string | null) => void;
   deleteProject: (id: string) => void;
   renameProject: (name: string) => void;
@@ -51,6 +52,7 @@ export const useStore = create<State & Actions>()(
             const p = P.createProject(name);
             return { projects: { ...s.projects, [p.id]: p }, currentProjectId: p.id };
           }),
+        importProject: (p) => set((s) => ({ projects: { ...s.projects, [p.id]: p } })),
         openProject: (id) => set({ currentProjectId: id }),
         deleteProject: (id) =>
           set((s) => {
