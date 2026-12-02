@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { exportTimeline } from './exportText';
+import { parseInline, parseLines, parseMarkdown, serializeLines, toPlainText, type Line } from './markdown';
+import * as P from './project';
+
+function setup() {
+  let p = P.createProject('여름 단편');
+  p = P.addCard(p, { title: '지도 발견', description: '다락에서 **낡은** 지도' });
+  p = P.addCard(p, { title: '장소 소멸', description: '' });
+  const [a, b] = Object.keys(p.cards);
+  const tid = p.timelines[0].id;
+  return { p, a, b, tid };
+}
+
+describe('project', () => {
+  it('카드 중복 배치를 허용하고 개수를 센다', () => {
+    const { p, a, b, tid } = setup();
+    let q = P.placeCard(p, tid, a);
+    q = P.placeCard(q, tid, b);
+    q = P.placeCard(q, tid, a, 0);
+    const t = q.timelines[0];
+    expect(t.items.map((i) => i.cardId)).toEqual([a, a, b]);
+    expect(new Set(t.items.map((i) => i.id)).size).toBe(3);
+    expect(P.countByCard(t).get(a)).toBe(2);
+  });
+
+  it('카드를 삭제하면 모든 타임라인의 배치도 제거된다', () => {
+    const { p, a, b, tid } = setup();
+    let q = P.addTimeline(p, '대안');
+    const tid2 = q.timelines[1].id;
+    q = P.placeCard(P.placeCard(P.placeCard(q, tid, a), tid, b), tid2, a);
+    expect(P.cardUsage(q, a)).toEqual([
+      { timelineId: tid, timelineName: '타임라인 1', count: 1 },
+      { timelineId: tid2, timelineName: '대안', count: 1 },
+    ]);
+
+    q = P.deleteCard(q, a);
+    expect(q.cards[a]).toBeUndefined();
+    expect(q.timelines.flatMap((t) => t.items.map((i) => i.cardId))).toEqual([b]);
+  });
+
+  it('moveItem 은 순서를 바꾸고, 범위 밖이면 그대로 둔다', () => {
+    const { p, a, b, tid } = setup();
+    const q = P.placeCard(P.placeCard(p, tid, a), tid, b);
+    expect(P.moveItem(q, tid, 0, 1).timelines[0].items.map((i) => i.cardId)).toEqual([b, a]);
+    expect(P.moveItem(q, tid, 0, 5).timelines[0].items).toBe(q.timelines[0].items);
+  });
+});
+
+describe('markdown', () => {
+  it('굵게·이탤릭·취소선·불릿·번호 목록을 파싱한다', () => {
+    expect(parseMarkdown('a **b** *c* ~~d~~\n- x\n1. y')).toEqual([
+      {
+        type: 'paragraph',
+        lines: [
+          [
+            { text: 'a ' },
+            { text: 'b', bold: true },
+            { text: ' ' },
+            { text: 'c', italic: true },
+            { text: ' ' },
+            { text: 'd', strike: true },
+          ],
+        ],
+      },
+      { type: 'list', ordered: false, items: [[{ text: 'x' }]] },
+      { type: 'list', ordered: true, items: [[{ text: 'y' }]] },
+    ]);
+  });
+
+  it('중첩 서식을 읽는다', () => {
+    expect(parseInline('*a **b** c*')).toEqual([
+      { text: 'a ', italic: true },
+      { text: 'b', bold: true, italic: true },
+      { text: ' c', italic: true },
+    ]);
+  });
+
+  it('편집기 줄 → 문자열 → 줄 왕복이 보존된다 (서식 문자·목록 기호 이스케이프 포함)', () => {
+    const lines: Line[] = [
+      { kind: 'text', parts: [{ text: '2 * 3 = 6 ~~' }, { text: '굵게', bold: true }, { text: '+기울임', bold: true, italic: true }] },
+      { kind: 'text', parts: [] },
+      { kind: 'text', parts: [{ text: '- 목록 아님' }] },
+      { kind: 'text', parts: [{ text: '1. 이것도' }] },
+      { kind: 'ordered', parts: [{ text: '첫째' }] },
+      { kind: 'ordered', parts: [{ text: '둘째', strike: true }] },
+      { kind: 'bullet', parts: [{ text: 'a', italic: true }, { text: 'b', bold: true }] },
+    ];
+    const md = serializeLines(lines);
+    expect(md).toBe(
+      '2 \\* 3 = 6 \\~\\~**굵게*+기울임***\n\n\\- 목록 아님\n1\\. 이것도\n1. 첫째\n2. ~~둘째~~\n- *a***b**',
+    );
+    expect(parseLines(md)).toEqual(lines);
+  });
+
+  it('일반 텍스트로 변환할 때 기호를 걷어낸다', () => {
+    expect(toPlainText('**굵게** 와 *기울임*\n- 항목\n1. 하나\n1. 둘')).toBe('굵게 와 기울임\n• 항목\n1. 하나\n2. 둘');
+  });
+});
+
+describe('exportTimeline', () => {
+  it('Markdown·일반 텍스트로 출력한다', () => {
+    const { p, a, b, tid } = setup();
+    const q = P.placeCard(P.placeCard(p, tid, a), tid, b);
+
+    expect(exportTimeline(q, tid, { format: 'markdown', withDescription: true, numbered: true })).toBe(
+      '# 타임라인 1 — 여름 단편\n\n### 1. 지도 발견\n다락에서 **낡은** 지도\n\n### 2. 장소 소멸\n',
+    );
+    expect(exportTimeline(q, tid, { format: 'text', withDescription: true, numbered: false })).toBe(
+      '타임라인 1 — 여름 단편\n\n지도 발견\n   다락에서 낡은 지도\n\n장소 소멸\n',
+    );
+  });
+});

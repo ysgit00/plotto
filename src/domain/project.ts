@@ -1,0 +1,104 @@
+import type { Card, Project, Timeline } from './types';
+
+const newId = () => crypto.randomUUID();
+
+export function createProject(name: string): Project {
+  return {
+    id: newId(),
+    name,
+    version: 0,
+    updatedAt: new Date().toISOString(),
+    cards: {},
+    timelines: [{ id: newId(), name: '타임라인 1', items: [] }],
+  };
+}
+
+export function renameProject(p: Project, name: string): Project {
+  return { ...p, name };
+}
+
+// ── 카드 ────────────────────────────────────────────
+
+export function addCard(p: Project, fields: Pick<Card, 'title' | 'description'>): Project {
+  const card: Card = { id: newId(), ...fields };
+  return { ...p, cards: { ...p.cards, [card.id]: card } };
+}
+
+export function updateCard(p: Project, cardId: string, patch: Partial<Omit<Card, 'id'>>): Project {
+  const card = p.cards[cardId];
+  if (!card) return p;
+  return { ...p, cards: { ...p.cards, [cardId]: { ...card, ...patch } } };
+}
+
+/** 카드와, 모든 타임라인에서의 배치를 함께 제거 */
+export function deleteCard(p: Project, cardId: string): Project {
+  const { [cardId]: _removed, ...cards } = p.cards;
+  return {
+    ...p,
+    cards,
+    timelines: p.timelines.map((t) => ({ ...t, items: t.items.filter((i) => i.cardId !== cardId) })),
+  };
+}
+
+export type CardUsage = { timelineId: string; timelineName: string; count: number };
+
+/** 카드가 쓰인 타임라인과 배치 개수 (삭제 경고용) */
+export function cardUsage(p: Project, cardId: string): CardUsage[] {
+  return p.timelines
+    .map((t) => ({
+      timelineId: t.id,
+      timelineName: t.name,
+      count: t.items.filter((i) => i.cardId === cardId).length,
+    }))
+    .filter((u) => u.count > 0);
+}
+
+// ── 타임라인 ────────────────────────────────────────
+
+export function addTimeline(p: Project, name: string): Project {
+  return { ...p, timelines: [...p.timelines, { id: newId(), name, items: [] }] };
+}
+
+export function renameTimeline(p: Project, timelineId: string, name: string): Project {
+  return mapTimeline(p, timelineId, (t) => ({ ...t, name }));
+}
+
+export function deleteTimeline(p: Project, timelineId: string): Project {
+  return { ...p, timelines: p.timelines.filter((t) => t.id !== timelineId) };
+}
+
+/** index 위치에 카드를 배치. index 가 범위를 벗어나면 끝에 추가 */
+export function placeCard(p: Project, timelineId: string, cardId: string, index?: number): Project {
+  if (!p.cards[cardId]) return p;
+  return mapTimeline(p, timelineId, (t) => {
+    const at = index === undefined || index < 0 || index > t.items.length ? t.items.length : index;
+    const items = [...t.items];
+    items.splice(at, 0, { id: newId(), cardId });
+    return { ...t, items };
+  });
+}
+
+export function moveItem(p: Project, timelineId: string, from: number, to: number): Project {
+  return mapTimeline(p, timelineId, (t) => {
+    if (from === to || from < 0 || to < 0 || from >= t.items.length || to >= t.items.length) return t;
+    const items = [...t.items];
+    const [moved] = items.splice(from, 1);
+    items.splice(to, 0, moved);
+    return { ...t, items };
+  });
+}
+
+export function removeItem(p: Project, timelineId: string, itemId: string): Project {
+  return mapTimeline(p, timelineId, (t) => ({ ...t, items: t.items.filter((i) => i.id !== itemId) }));
+}
+
+/** 타임라인 안에서 카드별 배치 횟수 (중복 배지용) */
+export function countByCard(t: Timeline): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const i of t.items) counts.set(i.cardId, (counts.get(i.cardId) ?? 0) + 1);
+  return counts;
+}
+
+function mapTimeline(p: Project, timelineId: string, fn: (t: Timeline) => Timeline): Project {
+  return { ...p, timelines: p.timelines.map((t) => (t.id === timelineId ? fn(t) : t)) };
+}

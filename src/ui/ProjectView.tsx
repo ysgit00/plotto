@@ -1,0 +1,234 @@
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { useRef, useState } from 'react';
+import { cardUsage, countByCard } from '../domain/project';
+import type { Project } from '../domain/types';
+import { useStore } from '../store/useStore';
+import { CardEditor } from './CardEditor';
+import { CardPool, POOL_PREFIX } from './CardPool';
+import { ExportView } from './ExportView';
+import { InlineEdit } from './InlineEdit';
+import { ConfirmDialog } from './Modal';
+import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
+
+type Pane = 'pool' | 'timeline';
+
+export function ProjectView({ project }: { project: Project }) {
+  const s = useStore();
+  const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
+  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [deletingTimeline, setDeletingTimeline] = useState(false);
+  const [hoverCardId, setHoverCardId] = useState<string | null>(null);
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  const [pane, setPane] = useState<Pane>('timeline');
+  const [renamingTimeline, setRenamingTimeline] = useState(false);
+  const [showDescription, setShowDescription] = useState(true);
+  const [toast, showToast] = useToast();
+
+  const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
+  const counts = timeline ? countByCard(timeline) : new Map<string, number>();
+  const cards = Object.values(project.cards);
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // 모바일: 길게 눌러야 드래그 시작 → 일반 스와이프는 스크롤
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  /** 배치 + 중복이면 알림 (결정 1) */
+  const place = (cardId: string, index?: number) => {
+    if (!timeline) return;
+    const existing = timeline.items.findIndex((i) => i.cardId === cardId);
+    s.placeCard(timeline.id, cardId, index);
+    if (existing !== -1) showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
+  };
+
+  const onDragStart = (e: DragStartEvent) => setDraggingCardId((e.active.data.current?.cardId as string) ?? null);
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDraggingCardId(null);
+    if (!over || !timeline) return;
+    const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
+
+    if (String(active.id).startsWith(POOL_PREFIX)) {
+      place(active.data.current?.cardId as string, overIndex === -1 ? undefined : overIndex);
+      return;
+    }
+    const from = timeline.items.findIndex((i) => i.id === active.id);
+    const to = overIndex ?? timeline.items.length - 1;
+    if (from !== -1 && to !== -1) s.moveItem(timeline.id, from, to);
+  };
+
+  const addTimeline = () => {
+    const id = s.addTimeline(`타임라인 ${project.timelines.length + 1}`);
+    if (!id) return;
+    setActiveTid(id);
+    setRenamingTimeline(true);
+  };
+
+  const editingCard = editing && editing !== 'new' ? project.cards[editing] : undefined;
+  const draggingCard = draggingCardId ? project.cards[draggingCardId] : undefined;
+
+  return (
+    <div className="project">
+      <header className="topbar">
+        <button type="button" className="icon-btn" aria-label="프로젝트 목록" onClick={() => s.openProject(null)}>
+          ←
+        </button>
+        <h1 className="grow">
+          <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
+        </h1>
+        <button type="button" className="primary" onClick={() => setExporting(true)} disabled={!timeline}>
+          출력
+        </button>
+      </header>
+
+      <nav className="tabs">
+        {project.timelines.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={t.id === timeline?.id ? 'tab is-active' : 'tab'}
+            onClick={() => {
+              setActiveTid(t.id);
+              setRenamingTimeline(false);
+            }}
+            onDoubleClick={() => setRenamingTimeline(true)}
+            title="더블클릭으로 이름 변경"
+          >
+            {t.name}
+          </button>
+        ))}
+        <button type="button" className="tab" onClick={addTimeline} aria-label="타임라인 추가">
+          ＋
+        </button>
+        {project.timelines.length > 1 && (
+          <button type="button" className="icon-btn push-right" onClick={() => setDeletingTimeline(true)}>
+            타임라인 삭제
+          </button>
+        )}
+      </nav>
+
+      <nav className="pane-switch">
+        <button type="button" className={pane === 'pool' ? 'is-active' : ''} onClick={() => setPane('pool')}>
+          보관함 ({cards.length})
+        </button>
+        <button type="button" className={pane === 'timeline' ? 'is-active' : ''} onClick={() => setPane('timeline')}>
+          타임라인 ({timeline?.items.length ?? 0})
+        </button>
+      </nav>
+
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+        <div className="panes" data-pane={pane}>
+          <CardPool
+            cards={cards}
+            usage={counts}
+            onNew={() => setEditing('new')}
+            onEdit={setEditing}
+            onAdd={(cardId) => place(cardId)}
+            onHover={setHoverCardId}
+          />
+          <section className="pane timeline-pane">
+            {timeline && (
+              <header className="pane-header">
+                <h2 className="grow">
+                  <InlineEdit
+                    value={timeline.name}
+                    label="타임라인 이름"
+                    editing={renamingTimeline}
+                    onEditingChange={setRenamingTimeline}
+                    onSave={(name) => s.renameTimeline(timeline.id, name)}
+                  />
+                </h2>
+                <label className="small muted">
+                  <input
+                    type="checkbox"
+                    checked={showDescription}
+                    onChange={(e) => setShowDescription(e.target.checked)}
+                  />{' '}
+                  상세 설명
+                </label>
+              </header>
+            )}
+            {timeline && (
+              <TimelineView
+                showDescription={showDescription}
+                timeline={timeline}
+                cards={project.cards}
+                counts={counts}
+                highlightCardId={hoverCardId}
+                onHover={setHoverCardId}
+                onEdit={setEditing}
+                onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
+              />
+            )}
+          </section>
+        </div>
+        <DragOverlay>{draggingCard && <div className="card overlay">{draggingCard.title}</div>}</DragOverlay>
+      </DndContext>
+
+      {toast && <div className="toast">{toast}</div>}
+
+      {editing && (
+        <CardEditor
+          key={editing}
+          card={editingCard}
+          usage={editingCard ? cardUsage(project, editingCard.id) : []}
+          onClose={() => setEditing(null)}
+          onSave={(fields) => {
+            if (editingCard) s.updateCard(editingCard.id, fields);
+            else s.addCard(fields);
+            setEditing(null);
+          }}
+          onDelete={() => {
+            if (editingCard) s.deleteCard(editingCard.id);
+            setEditing(null);
+          }}
+        />
+      )}
+
+      {exporting && timeline && (
+        <ExportView project={project} timelineId={timeline.id} onClose={() => setExporting(false)} />
+      )}
+
+      {deletingTimeline && timeline && (
+        <ConfirmDialog
+          title="타임라인 삭제"
+          onCancel={() => setDeletingTimeline(false)}
+          onConfirm={() => {
+            s.deleteTimeline(timeline.id);
+            setDeletingTimeline(false);
+          }}
+        >
+          <p>
+            <strong>{timeline.name}</strong> 을(를) 삭제합니다. 카드는 보관함에 그대로 남습니다.
+          </p>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+function useToast() {
+  const [msg, setMsg] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const show = (m: string) => {
+    setMsg(m);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMsg(null), 2500);
+  };
+  return [msg, show] as const;
+}
