@@ -3,7 +3,7 @@ import { BackupError, exportProjectFile, importProjectFile } from './backup';
 import { exportTimeline } from './exportText';
 import { parseInline, parseLines, parseMarkdown, serializeLines, toPlainText, type Line } from './markdown';
 import * as P from './project';
-import { allTags, normalizeTag } from './tags';
+import { allTags, deleteTag, normalizeTag, renameTag } from './tags';
 
 function setup() {
   let p = P.createProject('여름 단편');
@@ -166,6 +166,23 @@ describe('tags', () => {
     const { p, a, b } = setup();
     const q = P.updateCard(P.updateCard(p, a, { tags: ['인물', '복선'] }), b, { tags: ['복선'] });
     expect(allTags(q)).toEqual(['복선', '인물']);
+  });
+
+  it('태그 이름을 바꾸면 모든 카드에 반영되고, 기존 이름이면 합쳐진다', () => {
+    const { p, a, b } = setup();
+    const q = P.updateCard(P.updateCard(p, a, { tags: ['복선', '인물'] }), b, { tags: ['복선'] });
+    const r = renameTag(q, '복선', '#인물');
+    expect(r.cards[a].tags).toEqual(['인물']);
+    expect(r.cards[b].tags).toEqual(['인물']);
+    expect(renameTag(q, '복선', '  ')).toBe(q);
+  });
+
+  it('태그를 삭제하면 모든 카드에서 빠지고, 비면 필드도 사라진다', () => {
+    const { p, a, b } = setup();
+    const q = P.updateCard(P.updateCard(p, a, { tags: ['복선', '인물'] }), b, { tags: ['복선'] });
+    const r = deleteTag(q, '복선');
+    expect(r.cards[a].tags).toEqual(['인물']);
+    expect('tags' in r.cards[b]).toBe(false);
   });
 
   it('백업 가져오기에서 태그를 정리한다', () => {

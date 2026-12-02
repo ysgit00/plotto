@@ -11,12 +11,13 @@ type Props = {
   usage: Map<string, number>;
   onNew: () => void;
   onNewSection: () => void;
+  onManageTags: () => void;
   onEdit: (cardId: string) => void;
   onAdd: (cardId: string) => void;
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, tags, usage, onNew, onNewSection, onEdit, onAdd, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags, onEdit, onAdd, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
   // 필터 태그가 모든 카드에서 사라지면 자동 해제
   const active = filter && tags.includes(filter) ? filter : null;
@@ -38,6 +39,9 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onEdit, onAd
           {tags.map((t) => (
             <Tag key={t} name={t} active={t === active} onClick={() => setFilter(t === active ? null : t)} />
           ))}
+          <button type="button" className="icon-btn small" aria-label="태그 관리" title="태그 관리" onClick={onManageTags}>
+            ⚙
+          </button>
         </div>
       )}
       {cards.length === 0 ? (

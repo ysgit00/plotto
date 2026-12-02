@@ -13,7 +13,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useRef, useState } from 'react';
 import { cardUsage, countByCard } from '../domain/project';
-import { allTags } from '../domain/tags';
+import { allTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
 import { CardEditor } from './CardEditor';
@@ -22,6 +22,7 @@ import { downloadProject } from './download';
 import { ExportView } from './ExportView';
 import { InlineEdit } from './InlineEdit';
 import { ConfirmDialog } from './Modal';
+import { TagManager } from './TagManager';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
 
 type Pane = 'pool' | 'timeline';
@@ -31,6 +32,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
   const [editing, setEditing] = useState<string | 'new' | 'new-section' | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
   const [hoverCardId, setHoverCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
@@ -145,6 +147,7 @@ export function ProjectView({ project }: { project: Project }) {
             usage={counts}
             onNew={() => setEditing('new')}
             onNewSection={() => setEditing('new-section')}
+            onManageTags={() => setManagingTags(true)}
             onEdit={setEditing}
             onAdd={(cardId) => place(cardId)}
             onHover={setHoverCardId}
@@ -207,6 +210,16 @@ export function ProjectView({ project }: { project: Project }) {
             if (editingCard) s.deleteCard(editingCard.id);
             setEditing(null);
           }}
+        />
+      )}
+
+      {managingTags && (
+        <TagManager
+          tags={tags}
+          counts={tagCounts(project)}
+          onRename={s.renameTag}
+          onDelete={s.deleteTag}
+          onClose={() => setManagingTags(false)}
         />
       )}
 

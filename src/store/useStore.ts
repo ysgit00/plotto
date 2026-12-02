@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import * as P from '../domain/project';
+import * as T from '../domain/tags';
 import type { Card, Project } from '../domain/types';
 import { STORAGE_KEY, storage } from './storage';
 
@@ -19,6 +20,8 @@ type Actions = {
   addCard: (fields: Omit<Card, 'id'>) => void;
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
   deleteCard: (cardId: string) => void;
+  renameTag: (from: string, to: string) => void;
+  deleteTag: (tag: string) => void;
 
   /** 새 타임라인 id 를 돌려준다 */
   addTimeline: (name: string) => string | undefined;
@@ -64,6 +67,8 @@ export const useStore = create<State & Actions>()(
         addCard: (fields) => edit((p) => P.addCard(p, fields)),
         updateCard: (cardId, patch) => edit((p) => P.updateCard(p, cardId, patch)),
         deleteCard: (cardId) => edit((p) => P.deleteCard(p, cardId)),
+        renameTag: (from, to) => edit((p) => T.renameTag(p, from, to)),
+        deleteTag: (tag) => edit((p) => T.deleteTag(p, tag)),
 
         addTimeline: (name) => {
           edit((p) => P.addTimeline(p, name));
