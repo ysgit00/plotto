@@ -3,6 +3,7 @@ import type { CardUsage } from '../domain/project';
 import type { Card } from '../domain/types';
 import { ConfirmDialog, Modal } from './Modal';
 import { RichTextEditor } from './RichTextEditor';
+import { TagInput } from './TagInput';
 
 type Props = {
   /** 없으면 새 카드 */
@@ -10,20 +11,23 @@ type Props = {
   /** 새 카드일 때 기본 종류 */
   initialKind?: Card['kind'];
   usage: CardUsage[];
+  /** 프로젝트의 기존 태그 (자동완성) */
+  tagSuggestions: string[];
   onSave: (fields: Omit<Card, 'id'>) => void;
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function CardEditor({ card, initialKind, usage, onSave, onDelete, onClose }: Props) {
+export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(card?.title ?? '');
   const [description, setDescription] = useState(card?.description ?? '');
   const [isSection, setIsSection] = useState((card ? card.kind : initialKind) === 'section');
+  const [tags, setTags] = useState(card?.tags ?? []);
   const [confirming, setConfirming] = useState(false);
 
   const save = () => {
     if (!title.trim()) return;
-    onSave({ title: title.trim(), description, kind: isSection ? 'section' : undefined });
+    onSave({ title: title.trim(), description, kind: isSection ? 'section' : undefined, tags: tags.length ? tags : undefined });
   };
 
   if (confirming) {
@@ -84,6 +88,10 @@ export function CardEditor({ card, initialKind, usage, onSave, onDelete, onClose
         <input type="checkbox" checked={isSection} onChange={(e) => setIsSection(e.target.checked)} /> 섹션 카드
         (타임라인을 나누는 구분 헤더, 번호 없음)
       </label>
+      <div className="field">
+        <span>태그</span>
+        <TagInput value={tags} suggestions={tagSuggestions} onChange={setTags} />
+      </div>
       <div className="field">
         <span>상세 설명</span>
         <RichTextEditor value={description} onChange={setDescription} placeholder="자세한 내용 (Ctrl+B 굵게, Ctrl+I 이탤릭)" />

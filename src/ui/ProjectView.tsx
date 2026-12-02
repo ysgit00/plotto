@@ -13,6 +13,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useRef, useState } from 'react';
 import { cardUsage, countByCard } from '../domain/project';
+import { allTags } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
 import { CardEditor } from './CardEditor';
@@ -41,6 +42,7 @@ export function ProjectView({ project }: { project: Project }) {
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
   const counts = timeline ? countByCard(timeline) : new Map<string, number>();
   const cards = Object.values(project.cards);
+  const tags = allTags(project);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -139,6 +141,7 @@ export function ProjectView({ project }: { project: Project }) {
         <div className="panes" data-pane={pane}>
           <CardPool
             cards={cards}
+            tags={tags}
             usage={counts}
             onNew={() => setEditing('new')}
             onNewSection={() => setEditing('new-section')}
@@ -193,6 +196,7 @@ export function ProjectView({ project }: { project: Project }) {
           card={editingCard}
           initialKind={editing === 'new-section' ? 'section' : undefined}
           usage={editingCard ? cardUsage(project, editingCard.id) : []}
+          tagSuggestions={tags}
           onClose={() => setEditing(null)}
           onSave={(fields) => {
             if (editingCard) s.updateCard(editingCard.id, fields);

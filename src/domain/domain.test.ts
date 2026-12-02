@@ -3,6 +3,7 @@ import { BackupError, exportProjectFile, importProjectFile } from './backup';
 import { exportTimeline } from './exportText';
 import { parseInline, parseLines, parseMarkdown, serializeLines, toPlainText, type Line } from './markdown';
 import * as P from './project';
+import { allTags, normalizeTag } from './tags';
 
 function setup() {
   let p = P.createProject('여름 단편');
@@ -152,5 +153,25 @@ describe('backup', () => {
     ['{"format":"plotto","schemaVersion":1,"project":{"name":"x"}}', '프로젝트 데이터가 손상되었습니다.'],
   ])('잘못된 파일은 거부한다: %s', (text, message) => {
     expect(() => importProjectFile(text)).toThrow(new BackupError(message));
+  });
+});
+
+describe('tags', () => {
+  it('# 와 공백을 정리한다', () => {
+    expect(normalizeTag('  ##복선  회수 ')).toBe('복선 회수');
+    expect(normalizeTag('#')).toBe('');
+  });
+
+  it('프로젝트 태그를 빈도순으로 모은다', () => {
+    const { p, a, b } = setup();
+    const q = P.updateCard(P.updateCard(p, a, { tags: ['인물', '복선'] }), b, { tags: ['복선'] });
+    expect(allTags(q)).toEqual(['복선', '인물']);
+  });
+
+  it('백업 가져오기에서 태그를 정리한다', () => {
+    const { p, a } = setup();
+    const file = JSON.parse(exportProjectFile(p));
+    file.project.cards[a].tags = ['#복선', '복선', 3, ' '];
+    expect(importProjectFile(JSON.stringify(file)).cards[a].tags).toEqual(['복선']);
   });
 });

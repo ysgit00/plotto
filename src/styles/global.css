@@ -114,6 +114,26 @@ textarea { width: 100%; resize: vertical; }
 .timeline .card.is-section:first-child { margin-top: 0; }
 .tag { font-size: 0.72rem; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; }
 .card.is-dragging { opacity: 0.4; }
+.card-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.card-main .card-title { max-width: 100%; }
+.card-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+/* 태그 칩: 색은 이름에서 나온 hue(--h) */
+.chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 0.75rem; line-height: 1.5; padding: 0 8px; border-radius: 999px; border: 1px solid transparent;
+  background: hsl(var(--h) 70% 93%); color: hsl(var(--h) 45% 32%); white-space: nowrap;
+}
+button.chip { cursor: pointer; }
+.chip.is-active { border-color: currentColor; font-weight: 600; }
+.chip-x { border: 0; background: none; padding: 0 0 0 2px; color: inherit; cursor: pointer; font-size: 0.9rem; line-height: 1; }
+.tag-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--gap); }
+.tag-input {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.tag-input:focus-within { border-color: var(--accent); }
+.tag-input input { flex: 1; min-width: 120px; border: 0; padding: 2px; outline: none; }
 .card.is-highlighted { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
 .card.overlay { box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); cursor: grabbing; }
 .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

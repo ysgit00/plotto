@@ -1,10 +1,13 @@
 import { useDraggable } from '@dnd-kit/core';
+import { useState } from 'react';
 import type { Card } from '../domain/types';
+import { Tag } from './Tag';
 
 export const POOL_PREFIX = 'pool:';
 
 type Props = {
   cards: Card[];
+  tags: string[];
   usage: Map<string, number>;
   onNew: () => void;
   onNewSection: () => void;
@@ -13,7 +16,12 @@ type Props = {
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, usage, onNew, onNewSection, onEdit, onAdd, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewSection, onEdit, onAdd, onHover }: Props) {
+  const [filter, setFilter] = useState<string | null>(null);
+  // 필터 태그가 모든 카드에서 사라지면 자동 해제
+  const active = filter && tags.includes(filter) ? filter : null;
+  const shown = active ? cards.filter((c) => c.tags?.includes(active)) : cards;
+
   return (
     <section className="pane pool">
       <header className="pane-header">
@@ -25,11 +33,18 @@ export function CardPool({ cards, usage, onNew, onNewSection, onEdit, onAdd, onH
           + 새 카드
         </button>
       </header>
+      {tags.length > 0 && (
+        <div className="tag-filter" aria-label="태그로 거르기">
+          {tags.map((t) => (
+            <Tag key={t} name={t} active={t === active} onClick={() => setFilter(t === active ? null : t)} />
+          ))}
+        </div>
+      )}
       {cards.length === 0 ? (
         <p className="muted">카드가 없습니다.</p>
       ) : (
         <ul className="card-list">
-          {cards.map((c) => (
+          {shown.map((c) => (
             <PoolCard
               key={c.id}
               card={c}
@@ -70,9 +85,12 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
         ⠿
       </span>
       {card.kind === 'section' && <span className="tag">섹션</span>}
-      <button type="button" className="link grow card-title" onClick={onEdit}>
-        {card.title || '(제목 없음)'}
-      </button>
+      <div className="card-main grow">
+        <button type="button" className="link card-title" onClick={onEdit}>
+          {card.title || '(제목 없음)'}
+        </button>
+        <CardTags tags={card.tags} />
+      </div>
       {count > 0 ? (
         <span className="badge" title="현재 타임라인에 배치된 횟수">
           ×{count}
@@ -86,5 +104,16 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
         ＋
       </button>
     </li>
+  );
+}
+
+export function CardTags({ tags }: { tags?: string[] }) {
+  if (!tags?.length) return null;
+  return (
+    <span className="card-tags">
+      {tags.map((t) => (
+        <Tag key={t} name={t} />
+      ))}
+    </span>
   );
 }

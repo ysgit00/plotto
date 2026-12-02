@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Card, Timeline, TimelineItem } from '../domain/types';
+import { CardTags } from './CardPool';
 import { Markdown } from './Markdown';
 
 export const TIMELINE_DROP_ID = 'timeline';
@@ -90,6 +91,7 @@ function TimelineCard({ item, card, number, showDescription, count, highlighted,
         <button type="button" className="link grow card-title" onClick={onEdit}>
           {card.title || '(제목 없음)'}
         </button>
+        <CardTags tags={card.tags} />
         {number !== null && count > 1 && (
           <span className="badge dup" title={`이 타임라인에 ${count}번 배치됨`}>
             ×{count}

@@ -1,3 +1,4 @@
+import { normalizeTag } from './tags';
 import type { Card, Project, Timeline } from './types';
 
 const FORMAT = 'plotto';
@@ -59,6 +60,10 @@ export function importProjectFile(text: string): Project {
       description: typeof c.description === 'string' ? c.description : '',
       ...(c.kind === 'section' && { kind: 'section' as const }),
     };
+    if (Array.isArray(c.tags)) {
+      const tags = [...new Set(c.tags.filter((t): t is string => typeof t === 'string').map(normalizeTag).filter(Boolean))];
+      if (tags.length) cards[c.id].tags = tags;
+    }
   }
 
   const timelines: Timeline[] = p.timelines.map((t) => {
