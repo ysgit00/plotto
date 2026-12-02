@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cardUsage, countByCard } from '../domain/project';
 import { allTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
@@ -40,6 +40,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
   const [toast, showToast] = useToast();
+  useUndoShortcuts(s.undo, s.redo);
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
   const counts = timeline ? countByCard(timeline) : new Map<string, number>();
@@ -96,6 +97,12 @@ export function ProjectView({ project }: { project: Project }) {
         <h1 className="grow">
           <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
         </h1>
+        <button type="button" className="icon-btn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)" onClick={s.undo} disabled={!s.past.length}>
+          ↶
+        </button>
+        <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!s.future.length}>
+          ↷
+        </button>
         <button type="button" onClick={() => downloadProject(project)} title="프로젝트 백업 파일(.json) 내려받기">
           백업
         </button>
@@ -254,4 +261,25 @@ function useToast() {
     timer.current = setTimeout(() => setMsg(null), 2500);
   };
   return [msg, show] as const;
+}
+
+/** Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y. 입력 중이거나 창(dialog)이 열려 있으면 브라우저 기본 동작에 맡긴다 */
+function useUndoShortcuts(undo: () => void, redo: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
+      if (e.code === 'KeyZ') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (e.code === 'KeyY') {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
 }

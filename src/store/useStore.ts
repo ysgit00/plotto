@@ -5,9 +5,14 @@ import * as T from '../domain/tags';
 import type { Card, Project } from '../domain/types';
 import { STORAGE_KEY, storage } from './storage';
 
+const HISTORY_LIMIT = 50;
+
 type State = {
   projects: Record<string, Project>;
   currentProjectId: string | null;
+  /** 현재 프로젝트의 되돌리기 기록 (메모리 전용, 저장 안 함) */
+  past: Project[];
+  future: Project[];
 };
 
 type Actions = {
@@ -30,6 +35,9 @@ type Actions = {
   placeCard: (timelineId: string, cardId: string, index?: number) => void;
   moveItem: (timelineId: string, from: number, to: number) => void;
   removeItem: (timelineId: string, itemId: string) => void;
+
+  undo: () => void;
+  redo: () => void;
 };
 
 export const useStore = create<State & Actions>()(
@@ -42,25 +50,44 @@ export const useStore = create<State & Actions>()(
           if (!cur) return s;
           const next = fn(cur);
           if (next === cur) return s;
-          const stamped = { ...next, version: cur.version + 1, updatedAt: new Date().toISOString() };
-          return { projects: { ...s.projects, [cur.id]: stamped } };
+          return {
+            projects: { ...s.projects, [cur.id]: stamp(next, cur) },
+            past: [...s.past, cur].slice(-HISTORY_LIMIT),
+            future: [],
+          };
         });
+
+      /** 기록에서 꺼낸 스냅샷으로 교체. version 은 계속 증가시켜 v2 동기화 때 충돌 판단이 꼬이지 않게 한다 */
+      const travel = (from: 'past' | 'future') =>
+        set((s) => {
+          const cur = s.currentProjectId ? s.projects[s.currentProjectId] : undefined;
+          const snap = s[from].at(-1);
+          if (!cur || !snap) return s;
+          const to = from === 'past' ? 'future' : 'past';
+          return {
+            projects: { ...s.projects, [cur.id]: stamp(snap, cur) },
+            [from]: s[from].slice(0, -1),
+            [to]: [...s[to], cur],
+          };
+        });
+      const fresh = { past: [], future: [] };
 
       return {
         projects: {},
         currentProjectId: null,
+        ...fresh,
 
         createProject: (name) =>
           set((s) => {
             const p = P.createProject(name);
-            return { projects: { ...s.projects, [p.id]: p }, currentProjectId: p.id };
+            return { projects: { ...s.projects, [p.id]: p }, currentProjectId: p.id, ...fresh };
           }),
         importProject: (p) => set((s) => ({ projects: { ...s.projects, [p.id]: p } })),
-        openProject: (id) => set({ currentProjectId: id }),
+        openProject: (id) => set({ currentProjectId: id, ...fresh }),
         deleteProject: (id) =>
           set((s) => {
             const { [id]: _removed, ...projects } = s.projects;
-            return { projects, currentProjectId: s.currentProjectId === id ? null : s.currentProjectId };
+            return s.currentProjectId === id ? { projects, currentProjectId: null, ...fresh } : { projects };
           }),
         renameProject: (name) => edit((p) => P.renameProject(p, name)),
 
@@ -80,11 +107,25 @@ export const useStore = create<State & Actions>()(
         placeCard: (tid, cardId, index) => edit((p) => P.placeCard(p, tid, cardId, index)),
         moveItem: (tid, from, to) => edit((p) => P.moveItem(p, tid, from, to)),
         removeItem: (tid, itemId) => edit((p) => P.removeItem(p, tid, itemId)),
+
+        undo: () => travel('past'),
+        redo: () => travel('future'),
       };
     },
-    { name: STORAGE_KEY, storage, version: 1 },
+    {
+      name: STORAGE_KEY,
+      storage,
+      version: 1,
+      partialize: (s) => ({ projects: s.projects, currentProjectId: s.currentProjectId }),
+    },
   ),
 );
+
+const stamp = (p: Project, cur: Project): Project => ({
+  ...p,
+  version: cur.version + 1,
+  updatedAt: new Date().toISOString(),
+});
 
 export const useCurrentProject = () =>
   useStore((s) => (s.currentProjectId ? s.projects[s.currentProjectId] : undefined));
