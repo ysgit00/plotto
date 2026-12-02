@@ -89,7 +89,7 @@ textarea { width: 100%; resize: vertical; }
 .panes { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
 .pane { overflow-y: auto; padding: 16px; }
 .pool { border-right: 1px solid var(--line); background: var(--surface); }
-.pane-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--gap); }
+.pane-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: var(--gap); }
 .pane-switch { display: none; }
 
 /* ── 카드 ───────────────────────────── */
@@ -108,6 +108,11 @@ textarea { width: 100%; resize: vertical; }
   border-radius: var(--radius);
 }
 .card-list .card { flex-direction: row; align-items: center; }
+.card.is-section { background: var(--accent-soft); border-color: transparent; }
+.card.is-section .card-title { font-weight: 700; color: var(--accent); }
+.timeline .card.is-section { margin-top: 8px; }
+.timeline .card.is-section:first-child { margin-top: 0; }
+.tag { font-size: 0.72rem; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; }
 .card.is-dragging { opacity: 0.4; }
 .card.is-highlighted { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
 .card.overlay { box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); cursor: grabbing; }

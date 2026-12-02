@@ -19,8 +19,10 @@ export function exportTimeline(p: Project, timelineId: string, opts: ExportOptio
     const card = p.cards[item.cardId];
     if (!card) continue;
 
+    const desc = card.description.trim();
     if (card.kind === 'section') {
       out.push(md ? `## ${card.title}` : `[ ${card.title} ]`, '');
+      if (opts.withDescription && desc) out.push(md ? desc : toPlainText(desc), '');
       continue;
     }
 
@@ -28,7 +30,6 @@ export function exportTimeline(p: Project, timelineId: string, opts: ExportOptio
     const title = opts.numbered ? `${n}. ${card.title}` : card.title;
     out.push(md ? `### ${title}` : title);
 
-    const desc = card.description.trim();
     if (opts.withDescription && desc) out.push(md ? desc : indent(toPlainText(desc)));
     out.push('');
   }

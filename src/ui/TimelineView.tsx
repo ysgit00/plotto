@@ -19,6 +19,10 @@ type Props = {
 
 export function TimelineView({ timeline, showDescription, cards, counts, highlightCardId, onHover, onEdit, onRemove }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: TIMELINE_DROP_ID });
+  // 섹션은 번호 없이 건너뛴다 (출력과 동일)
+  const numbers: (number | null)[] = [];
+  let n = 0;
+  for (const i of timeline.items) numbers.push(cards[i.cardId]?.kind === 'section' ? null : ++n);
 
   return (
     <SortableContext items={timeline.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -29,15 +33,14 @@ export function TimelineView({ timeline, showDescription, cards, counts, highlig
         {timeline.items.map((item, idx) => {
           const card = cards[item.cardId];
           if (!card) return null;
-          const count = counts.get(card.id) ?? 0;
           return (
             <TimelineCard
               key={item.id}
               item={item}
               card={card}
-              index={idx}
+              number={numbers[idx]}
               showDescription={showDescription}
-              count={count}
+              count={counts.get(card.id) ?? 0}
               highlighted={highlightCardId === card.id}
               onHover={onHover}
               onEdit={() => onEdit(card.id)}
@@ -53,7 +56,8 @@ export function TimelineView({ timeline, showDescription, cards, counts, highlig
 type CardProps = {
   item: TimelineItem;
   card: Card;
-  index: number;
+  /** 섹션이면 null */
+  number: number | null;
   showDescription: boolean;
   count: number;
   highlighted: boolean;
@@ -62,13 +66,13 @@ type CardProps = {
   onRemove: () => void;
 };
 
-function TimelineCard({ item, card, index, showDescription, count, highlighted, onHover, onEdit, onRemove }: CardProps) {
+function TimelineCard({ item, card, number, showDescription, count, highlighted, onHover, onEdit, onRemove }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { cardId: card.id },
   });
 
-  const classes = ['card', isDragging && 'is-dragging', highlighted && 'is-highlighted'].filter(Boolean).join(' ');
+  const classes = ['card', number === null && 'is-section', isDragging && 'is-dragging', highlighted && 'is-highlighted'].filter(Boolean).join(' ');
 
   return (
     <li
@@ -82,11 +86,11 @@ function TimelineCard({ item, card, index, showDescription, count, highlighted, 
         <span className="handle" {...listeners} {...attributes} aria-label="끌어서 순서 변경">
           ⠿
         </span>
-        <span className="num">{index + 1}.</span>
+        {number !== null && <span className="num">{number}.</span>}
         <button type="button" className="link grow card-title" onClick={onEdit}>
           {card.title || '(제목 없음)'}
         </button>
-        {count > 1 && (
+        {number !== null && count > 1 && (
           <span className="badge dup" title={`이 타임라인에 ${count}번 배치됨`}>
             ×{count}
           </span>

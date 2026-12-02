@@ -16,7 +16,7 @@ type Actions = {
   deleteProject: (id: string) => void;
   renameProject: (name: string) => void;
 
-  addCard: (fields: Pick<Card, 'title' | 'description'>) => void;
+  addCard: (fields: Omit<Card, 'id'>) => void;
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
   deleteCard: (cardId: string) => void;
 

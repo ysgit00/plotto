@@ -28,7 +28,7 @@ type Pane = 'pool' | 'timeline';
 export function ProjectView({ project }: { project: Project }) {
   const s = useStore();
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [editing, setEditing] = useState<string | 'new' | 'new-section' | null>(null);
   const [exporting, setExporting] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
   const [hoverCardId, setHoverCardId] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function ProjectView({ project }: { project: Project }) {
     if (!timeline) return;
     const existing = timeline.items.findIndex((i) => i.cardId === cardId);
     s.placeCard(timeline.id, cardId, index);
-    if (existing !== -1) showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
+    if (existing !== -1 && project.cards[cardId]?.kind !== 'section') showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
   };
 
   const onDragStart = (e: DragStartEvent) => setDraggingCardId((e.active.data.current?.cardId as string) ?? null);
@@ -80,7 +80,7 @@ export function ProjectView({ project }: { project: Project }) {
     setRenamingTimeline(true);
   };
 
-  const editingCard = editing && editing !== 'new' ? project.cards[editing] : undefined;
+  const editingCard = editing && !editing.startsWith('new') ? project.cards[editing] : undefined;
   const draggingCard = draggingCardId ? project.cards[draggingCardId] : undefined;
 
   return (
@@ -141,6 +141,7 @@ export function ProjectView({ project }: { project: Project }) {
             cards={cards}
             usage={counts}
             onNew={() => setEditing('new')}
+            onNewSection={() => setEditing('new-section')}
             onEdit={setEditing}
             onAdd={(cardId) => place(cardId)}
             onHover={setHoverCardId}
@@ -190,6 +191,7 @@ export function ProjectView({ project }: { project: Project }) {
         <CardEditor
           key={editing}
           card={editingCard}
+          initialKind={editing === 'new-section' ? 'section' : undefined}
           usage={editingCard ? cardUsage(project, editingCard.id) : []}
           onClose={() => setEditing(null)}
           onSave={(fields) => {

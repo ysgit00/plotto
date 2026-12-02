@@ -19,7 +19,7 @@ export function renameProject(p: Project, name: string): Project {
 
 // ── 카드 ────────────────────────────────────────────
 
-export function addCard(p: Project, fields: Pick<Card, 'title' | 'description'>): Project {
+export function addCard(p: Project, fields: Omit<Card, 'id'>): Project {
   const card: Card = { id: newId(), ...fields };
   return { ...p, cards: { ...p.cards, [card.id]: card } };
 }

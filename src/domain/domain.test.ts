@@ -111,6 +111,20 @@ describe('exportTimeline', () => {
       '타임라인 1 — 여름 단편\n\n지도 발견\n   다락에서 낡은 지도\n\n장소 소멸\n',
     );
   });
+
+  it('섹션은 번호 없는 소제목이 되고 번호를 건너뛴다', () => {
+    const { p, a, b, tid } = setup();
+    let q = P.addCard(p, { title: '1막', description: '*발단*', kind: 'section' });
+    const s = Object.keys(q.cards).find((id) => q.cards[id].kind === 'section')!;
+    for (const id of [s, a, s, b]) q = P.placeCard(q, tid, id);
+
+    expect(exportTimeline(q, tid, { format: 'markdown', withDescription: true, numbered: true })).toBe(
+      '# 타임라인 1 — 여름 단편\n\n## 1막\n\n*발단*\n\n### 1. 지도 발견\n다락에서 **낡은** 지도\n\n## 1막\n\n*발단*\n\n### 2. 장소 소멸\n',
+    );
+    expect(exportTimeline(q, tid, { format: 'text', withDescription: false, numbered: true })).toBe(
+      '타임라인 1 — 여름 단편\n\n[ 1막 ]\n\n1. 지도 발견\n\n[ 1막 ]\n\n2. 장소 소멸\n',
+    );
+  });
 });
 
 describe('backup', () => {

@@ -7,20 +7,23 @@ import { RichTextEditor } from './RichTextEditor';
 type Props = {
   /** 없으면 새 카드 */
   card?: Card;
+  /** 새 카드일 때 기본 종류 */
+  initialKind?: Card['kind'];
   usage: CardUsage[];
-  onSave: (fields: Pick<Card, 'title' | 'description'>) => void;
+  onSave: (fields: Omit<Card, 'id'>) => void;
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function CardEditor({ card, usage, onSave, onDelete, onClose }: Props) {
+export function CardEditor({ card, initialKind, usage, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(card?.title ?? '');
   const [description, setDescription] = useState(card?.description ?? '');
+  const [isSection, setIsSection] = useState((card ? card.kind : initialKind) === 'section');
   const [confirming, setConfirming] = useState(false);
 
   const save = () => {
     if (!title.trim()) return;
-    onSave({ title: title.trim(), description });
+    onSave({ title: title.trim(), description, kind: isSection ? 'section' : undefined });
   };
 
   if (confirming) {
@@ -50,7 +53,7 @@ export function CardEditor({ card, usage, onSave, onDelete, onClose }: Props) {
 
   return (
     <Modal
-      title={card ? '카드 편집' : '새 카드'}
+      title={card ? (isSection ? '섹션 편집' : '카드 편집') : isSection ? '새 섹션' : '새 카드'}
       onClose={onClose}
       footer={
         <>
@@ -70,7 +73,16 @@ export function CardEditor({ card, usage, onSave, onDelete, onClose }: Props) {
     >
       <label className="field">
         <span>제목</span>
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="한 줄 요약" />
+        <input
+          autoFocus
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={isSection ? '예: 1막 — 발단' : '한 줄 요약'}
+        />
+      </label>
+      <label className="small muted">
+        <input type="checkbox" checked={isSection} onChange={(e) => setIsSection(e.target.checked)} /> 섹션 카드
+        (타임라인을 나누는 구분 헤더, 번호 없음)
       </label>
       <div className="field">
         <span>상세 설명</span>
