@@ -23,7 +23,7 @@
 :root {
   --danger: #d1242f;
   --gap: 12px;
-  font-family: system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard Variable', sans-serif;
   letter-spacing: -0.01em;
   color: var(--text);
   background: var(--bg);
@@ -118,7 +118,7 @@ input[type='checkbox'] { accent-color: var(--text); }
 /* 보관함은 상단바보다 살짝 밝게. 카드는 반투명 (들어 올리거나 타임라인에 놓이면 흰 카드) */
 .pool, .pane-switch { --bg: #1c1c1c; }
 .pool .card { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.1); }
-.pool .card:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.25); }
+.pool .card:hover { background: rgb(255 255 255 / 0.1); }
 .timeline-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .tabs { display: flex; gap: 0; padding: 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; }
 .tab, .tab:hover:not(:disabled) {
@@ -137,7 +137,7 @@ input[type='checkbox'] { accent-color: var(--text); }
 .pool > .pane-header { margin-bottom: 20px; }
 .pool-filter { margin-bottom: 12px; }
 .pool .tag-filter { margin-bottom: 20px; }
-.pool .card-list { gap: 8px; }
+.pool .card-list { gap: 10px; }
 /* 검색: 사각형 대신 아랫줄 + 돋보기 */
 .search { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .search:focus-within { border-bottom-color: var(--text); color: var(--text); }
@@ -193,50 +193,66 @@ input[type='checkbox'] { accent-color: var(--text); }
   content: ''; position: absolute; top: calc(var(--row-y) - 1px); height: 1px;
   left: calc(var(--line-x) + var(--line-w) / 2 - 41px); width: calc(40px - var(--line-x) - var(--line-w) / 2);
   background: var(--text);
+  transition: translate 0.12s;
 }
 /* 점: 선 위의 원 */
 .timeline > .card::after {
   --s: 9px;
-  content: ''; position: absolute; top: calc(var(--row-y) - 1px - var(--s) / 2);
+  content: ''; position: absolute; top: calc(var(--row-y) - 0.5px - var(--s) / 2);
   left: calc(var(--line-x) + var(--line-w) / 2 - 41px - var(--s) / 2); width: var(--s); height: var(--s);
   border-radius: 50%;
   background: var(--text);
+  transition: translate 0.12s;
 }
 /* 같은 카드가 여러 번 배치되면 빈 점 */
 .timeline > .card.is-dup::after { background: var(--bg); border: 2px solid var(--text); }
-.timeline > .card.is-highlighted { border-color: var(--text); }
 
 /* ── 카드 ───────────────────────────── */
-.card-list, .timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
+.card-list, .timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px 12px 10px 24px;
   background: var(--bg);
   border: 1px solid var(--line);
-  transition: border-color 0.12s;
+  transition: border-color 0.12s, box-shadow 0.12s, translate 0.12s;
+  cursor: grab;
+  user-select: none;
 }
-.card:hover { border-color: rgb(0 0 0 / 0.3); }
+/* 강조(호버한 카드 + 같은 카드의 다른 배치): 외곽선 없이 살짝 들어 올림 */
+@media (hover: hover) {
+  .card:is(:hover, .is-highlighted):not(.is-dragging, .is-section) { translate: 0 -2px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.1); }
+  .pool .card:hover:not(.is-dragging) { translate: 0 -2px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.4); }
+  /* 가지·점은 제자리 */
+  .timeline > .card:is(:hover, .is-highlighted):not(.is-dragging, .is-section)::before,
+  .timeline > .card:is(:hover, .is-highlighted):not(.is-dragging, .is-section)::after { translate: 0 2px; }
+}
 .card-list .card { flex-direction: row; align-items: center; }
-.card.is-dragging { opacity: 0.3; }
-.card.is-highlighted { border-color: var(--text); }
-.card.overlay { border-color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / 0.12); cursor: grabbing; }
+.card.is-dragging { opacity: 0.3; cursor: grabbing; }
+/* 손잡이 표시: 왼쪽 여백에 겹쳐 호버 때만 */
+.card { position: relative; }
+.grip { position: absolute; left: 4px; top: 16px; display: flex; font-size: 16px; color: var(--muted); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.card:hover .grip { opacity: 1; }
+.timeline > .card.is-section .grip { display: none; }
+@media (hover: none) { .grip { display: none; } }
+.card.overlay { box-shadow: 0 12px 32px rgb(0 0 0 / 0.12); cursor: grabbing; }
 .card-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
-.card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; text-align: left; }
+.card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; text-align: left; font-weight: 600; }
 /* 보관함: 배치 횟수(×N)는 ＋ 버튼 왼쪽 고정 열. 타임라인 중복은 빈 원 노드로만 표시 */
 .count { flex: none; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.card .md { padding-left: 28px; color: rgb(0 0 0 / 0.65); font-size: 0.92rem; }
-.handle { display: inline-flex; font-size: 16px; cursor: grab; color: var(--muted); touch-action: none; user-select: none; padding: 0 4px; }
+.card .md { color: rgb(0 0 0 / 0.65); font-size: 0.92rem; }
 
 /* 섹션 카드: 굵은 제목. 타임라인에서는 상자 없이 선 위의 큰 원 */
-.card.is-section .card-title { font-weight: 800; letter-spacing: -0.02em; }
+/* 굵기는 합성 볼드가 아니라 Pretendard 의 ExtraBold(800) 글꼴 자체를 사용 */
+.card.is-section .card-title { font-weight: 800; }
 .timeline > .card.is-section,
 .timeline > .card.is-section:hover { background: transparent; border-color: transparent; }
-.timeline > .card.is-section { margin-top: 16px; }
+.timeline > .card.is-section { margin-top: 6px; }
 .timeline > .card.is-section:first-child { margin-top: 0; }
 .timeline > .card.is-section .card-title { font-size: 1.1rem; }
-.timeline > .card.is-section::before { height: 3px; top: calc(var(--row-y) - 2px); }
+/* 섹션 가지는 제목 앞까지 이어 구분선처럼 */
+.timeline > .card.is-section::before { height: 3px; top: calc(var(--row-y) - 2px); width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); }
 .timeline > .card.is-section::after { --s: 17px; }
 
 /* ── 태그 ───────────────────────────── */

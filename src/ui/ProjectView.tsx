@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cardUsage, countByCard } from '../domain/project';
 import { allTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
@@ -39,6 +39,10 @@ export function ProjectView({ project }: { project: Project }) {
   const [deletingTimeline, setDeletingTimeline] = useState(false);
   const [hoverCardId, setHoverCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  // 보관함 카드를 타임라인에 놓으면 원래 자리(보관함)로 돌아가는 애니메이션을 끈다
+  const [placedFromPool, setPlacedFromPool] = useState(false);
+  const [gapIndex, setGapIndex] = useState<number | null>(null);
+  const [draggingFromPool, setDraggingFromPool] = useState(false);
   const [pane, setPane] = useState<Pane>('timeline');
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
@@ -66,15 +70,51 @@ export function ProjectView({ project }: { project: Project }) {
     if (existing !== -1 && project.cards[cardId]?.kind !== 'section') showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
   };
 
-  const onDragStart = (e: DragStartEvent) => setDraggingCardId((e.active.data.current?.cardId as string) ?? null);
+  const onDragStart = (e: DragStartEvent) => {
+    setDraggingCardId((e.active.data.current?.cardId as string) ?? null);
+    setDraggingFromPool(String(e.active.id).startsWith(POOL_PREFIX));
+  };
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
+  // 보관함 카드를 끄는 동안 실제 포인터 위치로 들어갈 자리를 계산 (스크롤 시에도 갱신)
+  useEffect(() => {
+    if (!draggingFromPool) return;
+    let last: { x: number; y: number } | null = null;
+    const update = () => last && setGapIndex(gapIndexAt(last.x, last.y));
+    const onMove = (e: PointerEvent | TouchEvent) => {
+      const pt = 'touches' in e ? e.touches[0] : e;
+      if (!pt) return;
+      last = { x: pt.clientX, y: pt.clientY };
+      update();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('touchmove', onMove);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [draggingFromPool]);
+
+  const onDragCancel = () => {
     setDraggingCardId(null);
+    setDraggingFromPool(false);
+    setGapIndex(null);
+    setPlacedFromPool(false);
+  };
+
+  const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
+    setDraggingCardId(null);
+    setDraggingFromPool(false);
+    setGapIndex(null);
+    setPlacedFromPool(String(active.id).startsWith(POOL_PREFIX) && (gapIndex !== null || (!!over && activatorEvent instanceof KeyboardEvent)));
     if (!over || !timeline) return;
     const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
 
     if (String(active.id).startsWith(POOL_PREFIX)) {
-      place(active.data.current?.cardId as string, overIndex === -1 ? undefined : overIndex);
+      // 포인터 드래그는 타임라인 영역 안에서 놓았을 때만 배치. 키보드 드래그는 over 기준
+      if (gapIndex === null && !(activatorEvent instanceof KeyboardEvent)) return;
+      place(active.data.current?.cardId as string, gapIndex ?? (overIndex === -1 ? undefined : overIndex));
       return;
     }
     const from = timeline.items.findIndex((i) => i.id === active.id);
@@ -124,7 +164,7 @@ export function ProjectView({ project }: { project: Project }) {
         </button>
       </nav>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
         <div className="panes" data-pane={pane}>
           <CardPool
             cards={cards}
@@ -198,6 +238,7 @@ export function ProjectView({ project }: { project: Project }) {
                     cards={project.cards}
                     counts={counts}
                     highlightCardId={hoverCardId}
+                    gapIndex={gapIndex}
                     onHover={setHoverCardId}
                     onEdit={setEditing}
                     onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
@@ -207,7 +248,13 @@ export function ProjectView({ project }: { project: Project }) {
             </div>
           </section>
         </div>
-        <DragOverlay>{draggingCard && <div className="card overlay">{draggingCard.title}</div>}</DragOverlay>
+        <DragOverlay dropAnimation={placedFromPool ? null : undefined}>
+          {draggingCard && (
+            <div className={['card', 'overlay', draggingCard.kind === 'section' && 'is-section'].filter(Boolean).join(' ')}>
+              <span className="card-title">{draggingCard.title || '(제목 없음)'}</span>
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
 
       {toast && <div className="toast">{toast}</div>}
@@ -262,4 +309,20 @@ export function ProjectView({ project }: { project: Project }) {
       )}
     </div>
   );
+}
+
+/** 포인터가 타임라인 영역 안이면 카드 중심선 기준으로 들어갈 자리, 밖이면 null (transform 영향 없는 offsetTop 사용) */
+function gapIndexAt(x: number, y: number): number | null {
+  const pane = document.querySelector<HTMLElement>('.timeline-pane');
+  const list = pane?.querySelector<HTMLElement>('.timeline');
+  if (!pane || !list) return null;
+  const r = pane.getBoundingClientRect();
+  if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+  const top = list.getBoundingClientRect().top;
+  let i = 0;
+  for (const el of list.querySelectorAll<HTMLElement>(':scope > .card')) {
+    if (y - top < el.offsetTop + el.offsetHeight / 2) break;
+    i++;
+  }
+  return i;
 }

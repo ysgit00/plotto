@@ -4,6 +4,7 @@ import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
 import { CardTags, Tag } from './Tag';
 import { Icon } from './Icon';
+import { dragProps } from './dragProps';
 
 export const POOL_PREFIX = 'pool:';
 
@@ -129,8 +130,9 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
       className={['card', card.kind === 'section' && 'is-section', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
+      {...dragProps(listeners, attributes)}
     >
-      <span className="handle" {...listeners} {...attributes} aria-label="끌어서 배치">
+      <span className="grip" aria-hidden="true">
         <Icon name="grip" />
       </span>
       <div className="card-main grow">
