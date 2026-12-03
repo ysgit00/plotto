@@ -20,11 +20,13 @@ import { CardEditor } from './CardEditor';
 import { CardPool, POOL_PREFIX } from './CardPool';
 import { downloadProject } from './download';
 import { ExportView } from './ExportView';
-import { useToast, useUndoShortcuts } from './hooks';
+import { useStoredNumber, useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
+import { WidthHandle } from './WidthHandle';
+import { Icon } from './Icon';
 
 type Pane = 'pool' | 'timeline';
 
@@ -41,6 +43,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
   const [toast, showToast] = useToast();
+  const [cardWidth, setCardWidth] = useStoredNumber('plotto.cardWidth', 720);
   useUndoShortcuts(s.undo, s.redo);
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
@@ -93,16 +96,16 @@ export function ProjectView({ project }: { project: Project }) {
     <div className="project">
       <header className="topbar">
         <button type="button" className="icon-btn" aria-label="프로젝트 목록" onClick={() => s.openProject(null)}>
-          ←
+          <Icon name="back" />
         </button>
         <h1 className="grow">
           <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
         </h1>
         <button type="button" className="icon-btn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)" onClick={s.undo} disabled={!s.past.length}>
-          ↶
+          <Icon name="undo" />
         </button>
         <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!s.future.length}>
-          ↷
+          <Icon name="redo" />
         </button>
         <button type="button" onClick={() => downloadProject(project)} title="프로젝트 백업 파일(.json) 내려받기">
           백업
@@ -111,32 +114,6 @@ export function ProjectView({ project }: { project: Project }) {
           출력
         </button>
       </header>
-
-      <nav className="tabs">
-        {project.timelines.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={t.id === timeline?.id ? 'tab is-active' : 'tab'}
-            onClick={() => {
-              setActiveTid(t.id);
-              setRenamingTimeline(false);
-            }}
-            onDoubleClick={() => setRenamingTimeline(true)}
-            title="더블클릭으로 이름 변경"
-          >
-            {t.name}
-          </button>
-        ))}
-        <button type="button" className="tab" onClick={addTimeline} aria-label="타임라인 추가">
-          ＋
-        </button>
-        {project.timelines.length > 1 && (
-          <button type="button" className="icon-btn push-right" onClick={() => setDeletingTimeline(true)}>
-            타임라인 삭제
-          </button>
-        )}
-      </nav>
 
       <nav className="pane-switch">
         <button type="button" className={pane === 'pool' ? 'is-active' : ''} onClick={() => setPane('pool')}>
@@ -160,40 +137,74 @@ export function ProjectView({ project }: { project: Project }) {
             onAdd={(cardId) => place(cardId)}
             onHover={setHoverCardId}
           />
-          <section className="pane timeline-pane">
-            {timeline && (
-              <header className="pane-header">
-                <h2 className="grow">
-                  <InlineEdit
-                    value={timeline.name}
-                    label="타임라인 이름"
-                    editing={renamingTimeline}
-                    onEditingChange={setRenamingTimeline}
-                    onSave={(name) => s.renameTimeline(timeline.id, name)}
+          <section className="timeline-col">
+            <nav className="tabs">
+              {project.timelines.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={t.id === timeline?.id ? 'tab is-active' : 'tab'}
+                  onClick={() => {
+                    setActiveTid(t.id);
+                    setRenamingTimeline(false);
+                  }}
+                  onDoubleClick={() => setRenamingTimeline(true)}
+                  onContextMenu={(e) => {
+                    if (project.timelines.length < 2) return;
+                    e.preventDefault();
+                    setActiveTid(t.id);
+                    setDeletingTimeline(true);
+                  }}
+                  title="더블클릭: 이름 변경 · 우클릭: 삭제"
+                >
+                  {t.name}
+                </button>
+              ))}
+              <button type="button" className="tab" onClick={addTimeline} aria-label="타임라인 추가">
+                <Icon name="plus" />
+              </button>
+            </nav>
+            <div className="pane timeline-pane" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
+              {timeline && (
+                <div className="tl-frame">
+                  <WidthHandle width={cardWidth} min={360} max={1400} onChange={setCardWidth} />
+                  <header className="pane-header">
+                    <h2 className="tl-name">
+                      <InlineEdit
+                        value={timeline.name}
+                        label="타임라인 이름"
+                        editing={renamingTimeline}
+                        onEditingChange={setRenamingTimeline}
+                        onSave={(name) => s.renameTimeline(timeline.id, name)}
+                      />
+                    </h2>
+                    {project.timelines.length > 1 && (
+                      <button type="button" className="icon-btn tl-delete" aria-label="타임라인 삭제" title="타임라인 삭제" onClick={() => setDeletingTimeline(true)}>
+                        <Icon name="trash" />
+                      </button>
+                    )}
+                    <label className="small muted nowrap push-right">
+                      <input
+                        type="checkbox"
+                        checked={showDescription}
+                        onChange={(e) => setShowDescription(e.target.checked)}
+                      />{' '}
+                      상세 설명
+                    </label>
+                  </header>
+                  <TimelineView
+                    showDescription={showDescription}
+                    timeline={timeline}
+                    cards={project.cards}
+                    counts={counts}
+                    highlightCardId={hoverCardId}
+                    onHover={setHoverCardId}
+                    onEdit={setEditing}
+                    onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
                   />
-                </h2>
-                <label className="small muted">
-                  <input
-                    type="checkbox"
-                    checked={showDescription}
-                    onChange={(e) => setShowDescription(e.target.checked)}
-                  />{' '}
-                  상세 설명
-                </label>
-              </header>
-            )}
-            {timeline && (
-              <TimelineView
-                showDescription={showDescription}
-                timeline={timeline}
-                cards={project.cards}
-                counts={counts}
-                highlightCardId={hoverCardId}
-                onHover={setHoverCardId}
-                onEdit={setEditing}
-                onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
-              />
-            )}
+                </div>
+              )}
+            </div>
           </section>
         </div>
         <DragOverlay>{draggingCard && <div className="card overlay">{draggingCard.title}</div>}</DragOverlay>

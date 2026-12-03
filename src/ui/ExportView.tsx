@@ -22,7 +22,7 @@ export function ExportView({ project, timelineId, onClose }: Props) {
       onClose={onClose}
       footer={
         <button type="button" className="primary" onClick={copy}>
-          {copied ? '복사됨 ✓' : '복사'}
+          {copied ? '복사됨' : '복사'}
         </button>
       }
     >

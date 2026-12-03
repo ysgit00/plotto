@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { tagHue } from '../domain/tags';
 import { InlineEdit } from './InlineEdit';
 import { Modal } from './Modal';
 import { Tag } from './Tag';
+import { Icon } from './Icon';
 
 type Props = {
   tags: string[];
@@ -46,11 +46,10 @@ export function TagManager({ tags, counts, onRename, onDelete, onClose }: Props)
                   </>
                 ) : (
                   <>
-                    <span className="chip-dot" style={{ '--h': tagHue(t) } as React.CSSProperties} />
                     <InlineEdit className="grow" value={t} label="태그 이름" onSave={(to) => onRename(t, to)} />
                     <span className="muted small">카드 {counts.get(t)}</span>
                     <button type="button" className="icon-btn" aria-label={`${t} 태그 삭제`} onClick={() => setDeleting(t)}>
-                      🗑
+                      <Icon name="trash" />
                     </button>
                   </>
                 )}

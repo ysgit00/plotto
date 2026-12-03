@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Icon } from './Icon';
 
 type ModalProps = {
   title: string;
@@ -20,7 +21,7 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
       <header className="modal-header">
         <h2>{title}</h2>
         <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>
-          ✕
+          <Icon name="close" />
         </button>
       </header>
       <div className="modal-body">{children}</div>

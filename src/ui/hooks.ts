@@ -31,3 +31,10 @@ export function useUndoShortcuts(undo: () => void, redo: () => void) {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo]);
 }
+
+/** 기기별 화면 설정(프로젝트 데이터 아님) — localStorage 에 숫자 하나 */
+export function useStoredNumber(key: string, initial: number) {
+  const [value, setValue] = useState(() => Number(localStorage.getItem(key)) || initial);
+  useEffect(() => localStorage.setItem(key, String(value)), [key, value]);
+  return [value, setValue] as const;
+}

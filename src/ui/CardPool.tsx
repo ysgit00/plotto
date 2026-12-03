@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
 import { CardTags, Tag } from './Tag';
+import { Icon } from './Icon';
 
 export const POOL_PREFIX = 'pool:';
 
@@ -33,27 +34,28 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags
   const filtering = shown.length !== cards.length;
 
   return (
-    <section className="pane pool">
+    <section className="pane pool" aria-label="카드 보관함">
       <header className="pane-header">
-        <h2 className="grow">카드 보관함</h2>
-        <button type="button" onClick={onNewSection} title="타임라인을 나누는 구분 헤더">
+        <button type="button" className="grow" onClick={onNewSection} title="타임라인을 나누는 구분 헤더">
           + 섹션
         </button>
-        <button type="button" className="primary" onClick={onNew}>
+        <button type="button" className="primary grow" onClick={onNew}>
           + 새 카드
         </button>
       </header>
       {cards.length > 0 && (
         <div className="pool-filter row">
-          <input
-            type="search"
-            className="grow"
-            value={query}
-            placeholder="검색 (제목·설명·#태그)"
-            aria-label="카드 검색"
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-          />
+          <label className="search grow">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={query}
+              placeholder="검색 (제목·설명·#태그)"
+              aria-label="카드 검색"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            />
+          </label>
           <label className="small muted nowrap" title="현재 타임라인에 없는 카드만">
             <input type="checkbox" checked={unplacedOnly} onChange={(e) => setUnplacedOnly(e.target.checked)} /> 미배치만
           </label>
@@ -64,8 +66,8 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags
           {tags.map((t) => (
             <Tag key={t} name={t} active={t === active} onClick={() => setFilter(t === active ? null : t)} />
           ))}
-          <button type="button" className="icon-btn small" aria-label="태그 관리" title="태그 관리" onClick={onManageTags}>
-            ⚙
+          <button type="button" className="icon-btn small push-right" aria-label="태그 관리" title="태그 관리" onClick={onManageTags}>
+            <Icon name="settings" />
           </button>
         </div>
       )}
@@ -129,26 +131,21 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
       onMouseLeave={() => onHover(null)}
     >
       <span className="handle" {...listeners} {...attributes} aria-label="끌어서 배치">
-        ⠿
+        <Icon name="grip" />
       </span>
-      {card.kind === 'section' && <span className="section-badge">섹션</span>}
       <div className="card-main grow">
         <button type="button" className="link card-title" onClick={onEdit}>
           {card.title || '(제목 없음)'}
         </button>
         <CardTags tags={card.tags} />
       </div>
-      {count > 0 ? (
-        <span className="badge" title="현재 타임라인에 배치된 횟수">
+      {count > 0 && (
+        <span className="count" title="현재 타임라인에 배치된 횟수">
           ×{count}
-        </span>
-      ) : (
-        <span className="badge muted" title="현재 타임라인에 없음">
-          미배치
         </span>
       )}
       <button type="button" className="icon-btn" aria-label="타임라인 끝에 추가" onClick={onAdd}>
-        ＋
+        <Icon name="plus" />
       </button>
     </li>
   );

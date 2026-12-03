@@ -3,6 +3,7 @@ import { BackupError, importProjectFile } from '../domain/backup';
 import { useStore } from '../store/useStore';
 import { downloadProject } from './download';
 import { ConfirmDialog } from './Modal';
+import { Icon } from './Icon';
 
 export function ProjectList() {
   const projects = useStore((s) => s.projects);
@@ -35,8 +36,8 @@ export function ProjectList() {
   };
 
   return (
-    <main className="project-list">
-      <header className="row">
+    <>
+      <header className="topbar">
         <h1 className="grow">Plotto</h1>
         <button type="button" onClick={() => fileRef.current?.click()}>
           가져오기
@@ -53,6 +54,7 @@ export function ProjectList() {
           }}
         />
       </header>
+      <main className="project-list">
       {notice && <p className={notice.error ? 'notice error' : 'notice'}>{notice.text}</p>}
       <form className="row" onSubmit={submit}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="새 프로젝트 이름" />
@@ -74,10 +76,10 @@ export function ProjectList() {
                 카드 {Object.keys(p.cards).length} · 타임라인 {p.timelines.length}
               </span>
               <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(p)}>
-                ⤓
+                <Icon name="download" />
               </button>
               <button type="button" className="icon-btn" aria-label="삭제" onClick={() => setDeletingId(p.id)}>
-                🗑
+                <Icon name="trash" />
               </button>
             </li>
           ))}
@@ -96,9 +98,10 @@ export function ProjectList() {
           <p>
             <strong>{projects[deletingId]?.name}</strong> 프로젝트와 모든 카드·타임라인을 삭제합니다.
           </p>
-          <p className="small muted">필요하면 먼저 ⤓ 로 백업 파일을 내려받으세요.</p>
+          <p className="small muted">필요하면 먼저 목록의 내려받기 버튼으로 백업 파일을 내려받으세요.</p>
         </ConfirmDialog>
       )}
-    </main>
+      </main>
+    </>
   );
 }

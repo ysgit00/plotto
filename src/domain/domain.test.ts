@@ -135,7 +135,7 @@ describe('exportTimeline', () => {
       '# 타임라인 1 — 여름 단편\n\n## 1막\n\n*발단*\n\n### 1. 지도 발견\n다락에서 **낡은** 지도\n\n## 1막\n\n*발단*\n\n### 2. 장소 소멸\n',
     );
     expect(exportTimeline(q, tid, { format: 'text', withDescription: false, numbered: true })).toBe(
-      '타임라인 1 — 여름 단편\n\n[ 1막 ]\n\n1. 지도 발견\n\n[ 1막 ]\n\n2. 장소 소멸\n',
+      '타임라인 1 — 여름 단편\n\n── 1막\n\n1. 지도 발견\n\n── 1막\n\n2. 장소 소멸\n',
     );
   });
 });

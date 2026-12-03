@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon';
 
 type Props = {
   value: string;
@@ -20,8 +21,8 @@ export function InlineEdit({ value, onSave, editing: editingProp, onEditingChang
     return (
       <span className={`inline-edit ${className ?? ''}`} onDoubleClick={() => setEditing(true)}>
         <span className="inline-edit-text">{value}</span>
-        <button type="button" className="icon-btn" aria-label={`${label} 변경`} onClick={() => setEditing(true)}>
-          ✎
+        <button type="button" className="icon-btn" aria-label={`${label} 변경`} title={`${label} 변경`} onClick={() => setEditing(true)}>
+          <Icon name="edit" />
         </button>
       </span>
     );

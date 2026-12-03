@@ -41,10 +41,3 @@ function mapTags(p: Project, tag: string, fn: (tags: string[]) => string[]): Pro
   }
   return { ...p, cards };
 }
-
-/** 태그 이름으로 정해지는 색상(hue) — 같은 태그는 항상 같은 색 */
-export function tagHue(tag: string): number {
-  let h = 0;
-  for (const ch of tag) h = (h * 31 + ch.codePointAt(0)!) % 360;
-  return h;
-}
