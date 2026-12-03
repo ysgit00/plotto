@@ -1,3 +1,4 @@
+import { toPlainText } from './markdown';
 import type { Card, Project, Timeline } from './types';
 
 const newId = () => crypto.randomUUID();
@@ -101,4 +102,12 @@ export function countByCard(t: Timeline): Map<string, number> {
 
 function mapTimeline(p: Project, timelineId: string, fn: (t: Timeline) => Timeline): Project {
   return { ...p, timelines: p.timelines.map((t) => (t.id === timelineId ? fn(t) : t)) };
+}
+
+/** 보관함 검색: 제목·상세 설명(서식 제외)·태그에서 대소문자 무시, 공백으로 나눈 단어가 모두 들어 있으면 일치 */
+export function cardMatches(card: Card, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = [card.title, toPlainText(card.description), ...(card.tags ?? []).map((t) => `#${t}`)].join('\n').toLowerCase();
+  return words.every((w) => hay.includes(w));
 }

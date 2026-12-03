@@ -100,6 +100,18 @@ describe('markdown', () => {
   });
 });
 
+describe('cardMatches', () => {
+  const card = { id: 'x', title: 'Map 발견', description: '다락에서 **낡은** 지도', tags: ['복선'] };
+  it.each([
+    ['', true],
+    ['map', true],
+    ['낡은 지도', true], // 서식 기호 없이, 여러 단어 AND
+    ['**낡은**', false],
+    ['#복선', true],
+    ['지도 없음', false],
+  ])('%s → %s', (q, expected) => expect(P.cardMatches(card, q)).toBe(expected));
+});
+
 describe('exportTimeline', () => {
   it('Markdown·일반 텍스트로 출력한다', () => {
     const { p, a, b, tid } = setup();

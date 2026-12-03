@@ -1,5 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import { useState } from 'react';
+import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
 import { Tag } from './Tag';
 
@@ -19,9 +20,17 @@ type Props = {
 
 export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags, onEdit, onAdd, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [unplacedOnly, setUnplacedOnly] = useState(false);
   // 필터 태그가 모든 카드에서 사라지면 자동 해제
   const active = filter && tags.includes(filter) ? filter : null;
-  const shown = active ? cards.filter((c) => c.tags?.includes(active)) : cards;
+  const shown = cards.filter(
+    (c) =>
+      (!active || c.tags?.includes(active)) &&
+      (!unplacedOnly || !usage.get(c.id)) &&
+      cardMatches(c, query),
+  );
+  const filtering = shown.length !== cards.length;
 
   return (
     <section className="pane pool">
@@ -34,6 +43,22 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags
           + 새 카드
         </button>
       </header>
+      {cards.length > 0 && (
+        <div className="pool-filter row">
+          <input
+            type="search"
+            className="grow"
+            value={query}
+            placeholder="검색 (제목·설명·#태그)"
+            aria-label="카드 검색"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          />
+          <label className="small muted nowrap" title="현재 타임라인에 없는 카드만">
+            <input type="checkbox" checked={unplacedOnly} onChange={(e) => setUnplacedOnly(e.target.checked)} /> 미배치만
+          </label>
+        </div>
+      )}
       {tags.length > 0 && (
         <div className="tag-filter" aria-label="태그로 거르기">
           {tags.map((t) => (
@@ -44,8 +69,26 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags
           </button>
         </div>
       )}
+      {filtering && (
+        <p className="small muted">
+          {cards.length}개 중 {shown.length}개{' '}
+          <button
+            type="button"
+            className="link small filter-reset"
+            onClick={() => {
+              setQuery('');
+              setFilter(null);
+              setUnplacedOnly(false);
+            }}
+          >
+            필터 해제
+          </button>
+        </p>
+      )}
       {cards.length === 0 ? (
         <p className="muted">카드가 없습니다.</p>
+      ) : shown.length === 0 ? (
+        <p className="muted">조건에 맞는 카드가 없습니다.</p>
       ) : (
         <ul className="card-list">
           {shown.map((c) => (
