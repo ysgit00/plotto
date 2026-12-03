@@ -30,3 +30,14 @@ export function Tag({ name, active, onClick, onRemove }: Props) {
     </span>
   );
 }
+
+export function CardTags({ tags }: { tags?: string[] }) {
+  if (!tags?.length) return null;
+  return (
+    <span className="card-tags">
+      {tags.map((t) => (
+        <Tag key={t} name={t} />
+      ))}
+    </span>
+  );
+}

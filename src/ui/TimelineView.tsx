@@ -2,8 +2,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Card, Timeline, TimelineItem } from '../domain/types';
-import { CardTags } from './CardPool';
 import { Markdown } from './Markdown';
+import { CardTags } from './Tag';
 
 export const TIMELINE_DROP_ID = 'timeline';
 

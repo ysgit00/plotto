@@ -86,7 +86,7 @@ export function parseMarkdown(src: string): Block[] {
 
 const escapeText = (s: string) => s.replace(/[\\*~]/g, '\\$&');
 
-export function serializeInline(parts: Inline[]): string {
+function serializeInline(parts: Inline[]): string {
   let out = '';
   const cur = { bold: false, italic: false, strike: false };
   const toggleTo = (b: boolean, i: boolean, s: boolean) => {

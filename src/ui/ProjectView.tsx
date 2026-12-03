@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { cardUsage, countByCard } from '../domain/project';
 import { allTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
@@ -20,6 +20,7 @@ import { CardEditor } from './CardEditor';
 import { CardPool, POOL_PREFIX } from './CardPool';
 import { downloadProject } from './download';
 import { ExportView } from './ExportView';
+import { useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
@@ -250,36 +251,4 @@ export function ProjectView({ project }: { project: Project }) {
       )}
     </div>
   );
-}
-
-function useToast() {
-  const [msg, setMsg] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const show = (m: string) => {
-    setMsg(m);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMsg(null), 2500);
-  };
-  return [msg, show] as const;
-}
-
-/** Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y. 입력 중이거나 창(dialog)이 열려 있으면 브라우저 기본 동작에 맡긴다 */
-function useUndoShortcuts(undo: () => void, redo: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
-      if (e.code === 'KeyZ') {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-      } else if (e.code === 'KeyY') {
-        e.preventDefault();
-        redo();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [undo, redo]);
 }

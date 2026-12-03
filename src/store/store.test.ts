@@ -1,15 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.hoisted(() => {
-  const m = new Map<string, string>();
-  globalThis.localStorage = {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
-  } as Storage;
-});
-
-const { useStore } = await import('./useStore');
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useStore } from './useStore';
 
 const cur = () => {
   const s = useStore.getState();

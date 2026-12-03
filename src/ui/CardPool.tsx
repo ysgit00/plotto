@@ -2,7 +2,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { useState } from 'react';
 import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
-import { Tag } from './Tag';
+import { CardTags, Tag } from './Tag';
 
 export const POOL_PREFIX = 'pool:';
 
@@ -131,7 +131,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
       <span className="handle" {...listeners} {...attributes} aria-label="끌어서 배치">
         ⠿
       </span>
-      {card.kind === 'section' && <span className="tag">섹션</span>}
+      {card.kind === 'section' && <span className="section-badge">섹션</span>}
       <div className="card-main grow">
         <button type="button" className="link card-title" onClick={onEdit}>
           {card.title || '(제목 없음)'}
@@ -151,16 +151,5 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
         ＋
       </button>
     </li>
-  );
-}
-
-export function CardTags({ tags }: { tags?: string[] }) {
-  if (!tags?.length) return null;
-  return (
-    <span className="card-tags">
-      {tags.map((t) => (
-        <Tag key={t} name={t} />
-      ))}
-    </span>
   );
 }

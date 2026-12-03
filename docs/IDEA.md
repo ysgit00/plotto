@@ -225,17 +225,22 @@ src/
   App.tsx               # 프로젝트 목록 ↔ 프로젝트 화면 전환
   domain/               # 순수 로직 (React 모름, 테스트 대상)
     types.ts            # Project, Card, Timeline
-    project.ts          # addCard, placeCard, moveItem, deleteCard, ... (문서 → 새 문서)
+    project.ts          # addCard, placeCard, moveItem, deleteCard, cardMatches ... (문서 → 새 문서)
+    tags.ts             # 태그 정규화·목록·이름 변경/병합·삭제·색(hue)
+    backup.ts           # .plotto.json 내보내기/가져오기(검증)
     exportText.ts       # 타임라인 → Markdown / 일반 텍스트
     markdown.ts         # 미니 Markdown 파서·직렬화 (굵게·이탤릭·취소선·불릿·번호 목록)
     domain.test.ts      # Vitest
   store/
-    useStore.ts         # Zustand 스토어: 상태 + domain 함수 호출 + persist
-    storage.ts          # 저장소 인터페이스 (v0: localStorage, v2: Supabase)
+    useStore.ts         # Zustand 스토어: 상태 + domain 함수 호출 + persist + Undo/Redo 기록
+    storage.ts          # 저장소 교체 지점 (v0: localStorage, v2: Supabase)
+    store.test.ts
   ui/
     ProjectList.tsx  ProjectView.tsx  CardPool.tsx  TimelineView.tsx
-    CardEditor.tsx  RichTextEditor.tsx  ExportView.tsx
-    Modal.tsx  Markdown.tsx  InlineEdit.tsx
+    CardEditor.tsx  RichTextEditor.tsx  ExportView.tsx  TagManager.tsx
+    Modal.tsx  Markdown.tsx  InlineEdit.tsx  Tag.tsx  TagInput.tsx   # 공용 조각
+    hooks.ts            # useToast, useUndoShortcuts
+    download.ts         # 백업 파일 내려받기 (DOM)
   styles/
     global.css          # CSS 변수(색·간격), 반응형 기준
 ```
