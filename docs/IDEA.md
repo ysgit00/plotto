@@ -206,7 +206,7 @@ type Timeline = {
 | ID | `crypto.randomUUID()` | 브라우저 내장 | uuid, nanoid |
 | 테스트 | **Vitest** (순수 함수 위주) | Vite 와 설정 공유 | Playwright E2E (화면이 안정된 뒤 검토) |
 | 린트 | **oxlint** (Vite 템플릿 기본) | 빠르고 설정 파일 하나 | ESLint+Prettier (설정 파일·플러그인 다수) |
-| 배포 | **Cloudflare Pages / Netlify / Vercel** 중 하나 | 정적 파일만 올리면 됨 | — |
+| 배포 | **GitHub Pages** (Actions: 테스트·린트·빌드 후 배포, `base: './'`) | 레포와 한곳에서 관리, 추가 서비스 없음 | Cloudflare Pages / Netlify / Vercel |
 
 **런타임 의존성은 5개**: `react`, `react-dom`, `zustand`, `@dnd-kit/core`, `@dnd-kit/sortable` (`@dnd-kit/utilities` 는 sortable 이 함께 사용).
 
