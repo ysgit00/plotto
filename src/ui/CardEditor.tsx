@@ -21,13 +21,13 @@ type Props = {
 export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(card?.title ?? '');
   const [description, setDescription] = useState(card?.description ?? '');
-  const [isSection, setIsSection] = useState((card ? card.kind : initialKind) === 'section');
+  const [isChapter, setIsChapter] = useState((card ? card.kind : initialKind) === 'chapter');
   const [tags, setTags] = useState(card?.tags ?? []);
   const [confirming, setConfirming] = useState(false);
 
   const save = () => {
     if (!title.trim()) return;
-    onSave({ title: title.trim(), description, kind: isSection ? 'section' : undefined, tags: tags.length ? tags : undefined });
+    onSave({ title: title.trim(), description, kind: isChapter ? 'chapter' : undefined, tags: tags.length ? tags : undefined });
   };
 
   if (confirming) {
@@ -57,7 +57,7 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
 
   return (
     <Modal
-      title={card ? (isSection ? '섹션 편집' : '카드 편집') : isSection ? '새 섹션' : '새 카드'}
+      title={card ? (isChapter ? '챕터 편집' : '카드 편집') : isChapter ? '새 챕터' : '새 카드'}
       onClose={onClose}
       footer={
         <>
@@ -81,11 +81,11 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
           autoFocus
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={isSection ? '예: 1막 — 발단' : '한 줄 요약'}
+          placeholder={isChapter ? '예: 1막 — 발단' : '한 줄 요약'}
         />
       </label>
       <label className="small muted">
-        <input type="checkbox" checked={isSection} onChange={(e) => setIsSection(e.target.checked)} /> 섹션 카드
+        <input type="checkbox" checked={isChapter} onChange={(e) => setIsChapter(e.target.checked)} /> 챕터 카드
         (타임라인을 나누는 구분 헤더, 번호 없음)
       </label>
       <div className="field">

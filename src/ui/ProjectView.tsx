@@ -33,7 +33,7 @@ type Pane = 'pool' | 'timeline';
 export function ProjectView({ project }: { project: Project }) {
   const s = useStore();
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
-  const [editing, setEditing] = useState<string | 'new' | 'new-section' | null>(null);
+  const [editing, setEditing] = useState<string | 'new' | 'new-chapter' | null>(null);
   const [exporting, setExporting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
@@ -67,7 +67,7 @@ export function ProjectView({ project }: { project: Project }) {
     if (!timeline) return;
     const existing = timeline.items.findIndex((i) => i.cardId === cardId);
     s.placeCard(timeline.id, cardId, index);
-    if (existing !== -1 && project.cards[cardId]?.kind !== 'section') showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
+    if (existing !== -1 && project.cards[cardId]?.kind !== 'chapter') showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
   };
 
   const onDragStart = (e: DragStartEvent) => {
@@ -171,7 +171,7 @@ export function ProjectView({ project }: { project: Project }) {
             tags={tags}
             usage={counts}
             onNew={() => setEditing('new')}
-            onNewSection={() => setEditing('new-section')}
+            onNewChapter={() => setEditing('new-chapter')}
             onManageTags={() => setManagingTags(true)}
             onEdit={setEditing}
             onAdd={(cardId) => place(cardId)}
@@ -250,7 +250,7 @@ export function ProjectView({ project }: { project: Project }) {
         </div>
         <DragOverlay dropAnimation={placedFromPool ? null : undefined}>
           {draggingCard && (
-            <div className={['card', 'overlay', draggingCard.kind === 'section' && 'is-section'].filter(Boolean).join(' ')}>
+            <div className={['card', 'overlay', draggingCard.kind === 'chapter' && 'is-chapter'].filter(Boolean).join(' ')}>
               <span className="card-title">{draggingCard.title || '(제목 없음)'}</span>
             </div>
           )}
@@ -263,7 +263,7 @@ export function ProjectView({ project }: { project: Project }) {
         <CardEditor
           key={editing}
           card={editingCard}
-          initialKind={editing === 'new-section' ? 'section' : undefined}
+          initialKind={editing === 'new-chapter' ? 'chapter' : undefined}
           usage={editingCard ? cardUsage(project, editingCard.id) : []}
           tagSuggestions={tags}
           onClose={() => setEditing(null)}

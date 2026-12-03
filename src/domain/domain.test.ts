@@ -125,10 +125,10 @@ describe('exportTimeline', () => {
     );
   });
 
-  it('섹션은 번호 없는 소제목이 되고 번호를 건너뛴다', () => {
+  it('챕터은 번호 없는 소제목이 되고 번호를 건너뛴다', () => {
     const { p, a, b, tid } = setup();
-    let q = P.addCard(p, { title: '1막', description: '*발단*', kind: 'section' });
-    const s = Object.keys(q.cards).find((id) => q.cards[id].kind === 'section')!;
+    let q = P.addCard(p, { title: '1막', description: '*발단*', kind: 'chapter' });
+    const s = Object.keys(q.cards).find((id) => q.cards[id].kind === 'chapter')!;
     for (const id of [s, a, s, b]) q = P.placeCard(q, tid, id);
 
     expect(exportTimeline(q, tid, { format: 'markdown', withDescription: true, numbered: true })).toBe(

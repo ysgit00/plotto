@@ -3,8 +3,8 @@ export type Card = {
   title: string;
   /** 간단 Markdown: **굵게**, *이탤릭*, "- " 불릿 */
   description: string;
-  /** 섹션 카드: 타임라인을 막/장으로 나누는 구분 헤더 (번호·중복 경고 없음) */
-  kind?: 'section';
+  /** 챕터 카드: 타임라인을 막/장으로 나누는 구분 헤더 (번호·중복 경고 없음) */
+  kind?: 'chapter';
   tags?: string[];
 };
 

@@ -58,7 +58,7 @@ export function importProjectFile(text: string): Project {
       id: c.id,
       title: c.title,
       description: typeof c.description === 'string' ? c.description : '',
-      ...(c.kind === 'section' && { kind: 'section' as const }),
+      ...(c.kind === 'chapter' && { kind: 'chapter' as const }),
     };
     if (Array.isArray(c.tags)) {
       const tags = [...new Set(c.tags.filter((t): t is string => typeof t === 'string').map(normalizeTag).filter(Boolean))];

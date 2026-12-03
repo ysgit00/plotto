@@ -20,7 +20,7 @@ export function exportTimeline(p: Project, timelineId: string, opts: ExportOptio
     if (!card) continue;
 
     const desc = card.description.trim();
-    if (card.kind === 'section') {
+    if (card.kind === 'chapter') {
       out.push(md ? `## ${card.title}` : `── ${card.title}`, '');
       if (opts.withDescription && desc) out.push(md ? desc : toPlainText(desc), '');
       continue;

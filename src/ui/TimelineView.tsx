@@ -72,8 +72,8 @@ function TimelineCard({ item, card, showDescription, count, highlighted, gap, on
     data: { cardId: card.id },
   });
 
-  const isSection = card.kind === 'section';
-  const classes = ['card', isSection && 'is-section', !isSection && count > 1 && 'is-dup', isDragging && 'is-dragging', highlighted && 'is-highlighted'].filter(Boolean).join(' ');
+  const isChapter = card.kind === 'chapter';
+  const classes = ['card', isChapter && 'is-chapter', !isChapter && count > 1 && 'is-dup', isDragging && 'is-dragging', highlighted && 'is-highlighted'].filter(Boolean).join(' ');
 
   return (
     <li

@@ -13,14 +13,14 @@ type Props = {
   tags: string[];
   usage: Map<string, number>;
   onNew: () => void;
-  onNewSection: () => void;
+  onNewChapter: () => void;
   onManageTags: () => void;
   onEdit: (cardId: string) => void;
   onAdd: (cardId: string) => void;
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags, onEdit, onAdd, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [unplacedOnly, setUnplacedOnly] = useState(false);
@@ -37,8 +37,8 @@ export function CardPool({ cards, tags, usage, onNew, onNewSection, onManageTags
   return (
     <section className="pane pool" aria-label="카드 보관함">
       <header className="pane-header">
-        <button type="button" className="grow" onClick={onNewSection} title="타임라인을 나누는 구분 헤더">
-          + 섹션
+        <button type="button" className="grow" onClick={onNewChapter} title="타임라인을 나누는 구분 헤더">
+          + 챕터
         </button>
         <button type="button" className="primary grow" onClick={onNew}>
           + 새 카드
@@ -127,7 +127,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
   return (
     <li
       ref={setNodeRef}
-      className={['card', card.kind === 'section' && 'is-section', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
+      className={['card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
       {...dragProps(listeners, attributes)}
