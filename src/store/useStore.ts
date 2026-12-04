@@ -29,7 +29,6 @@ type Actions = {
   renameTag: (from: string, to: string) => void;
   deleteTag: (tag: string) => void;
 
-  /** 새 타임라인 id 를 돌려준다 */
   addTimeline: (name: string) => string | undefined;
   renameTimeline: (timelineId: string, name: string) => void;
   deleteTimeline: (timelineId: string) => void;

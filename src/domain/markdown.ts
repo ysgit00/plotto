@@ -16,7 +16,7 @@ export const inlinePart = (text: string, s: Style): Inline => ({
 });
 export type LineKind = 'text' | 'bullet' | 'ordered';
 export type Line = { kind: LineKind; parts: Inline[] };
-export type Block =
+type Block =
   | { type: 'paragraph'; lines: Inline[][] }
   | { type: 'list'; ordered: boolean; items: Inline[][] };
 

@@ -149,7 +149,6 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 /* ── 프로젝트 화면 ──────────────────── */
 .project { display: flex; flex-direction: column; height: 100dvh; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
-/* 워드마크: 높이만 정하고 너비는 비율대로. 색은 글자색 */
 .logo { display: inline-flex; }
 .logo svg { display: block; height: 26px; width: auto; }
 .topbar .icon-btn { color: rgb(255 255 255 / 0.8); }
@@ -175,7 +174,6 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .pane-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: var(--gap); }
 .pane-switch { display: none; }
 
-/* 보관함 */
 /* 보관함 간격: 만들기 버튼 ↔ (검색·태그 필터) ↔ 카드 목록 을 묶음 단위로 띄움 */
 .pool > .pane-header { margin-bottom: 20px; }
 .pool > .pane-header button { font-weight: 600; border-color: transparent; background: rgb(255 255 255 / 0.08); color: var(--text); }
@@ -313,16 +311,14 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .count { flex: none; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card .md { color: rgb(0 0 0 / 0.65); font-size: 0.92rem; }
 
-/* 챕터 카드: 굵은 제목. 타임라인에서는 상자 없이 선 위의 큰 원 */
-/* 굵기는 합성 볼드가 아니라 Pretendard 의 ExtraBold(800) 글꼴 자체를 사용 */
+/* 챕터 카드: 굵은 제목(Pretendard ExtraBold 800). 타임라인에서는 상자 없이 선 위의 큰 원 */
 .card.is-chapter .card-title { font-weight: 800; }
 .timeline > .card.is-chapter,
 .timeline > .card.is-chapter:hover { background: transparent; border-color: transparent; }
 .timeline > .card.is-chapter { margin-top: 6px; }
 .timeline > .card.is-chapter:first-child { margin-top: 0; }
 .timeline > .card.is-chapter .card-title { font-size: 1.1rem; }
-/* 챕터 가지는 제목 앞까지 이어 구분선처럼 */
-/* 끝은 둥글게 (선 위 끝과 같은 모양) */
+/* 챕터 가지: 제목 앞까지 이어 구분선처럼, 끝은 둥글게 */
 .timeline > .card.is-chapter::before {
   height: 3px; width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); border-radius: 999px;
 }

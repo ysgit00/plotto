@@ -106,7 +106,6 @@ export function removeItem(p: Project, timelineId: string, itemId: string): Proj
   return mapTimeline(p, timelineId, (t) => ({ ...t, items: t.items.filter((i) => i.id !== itemId) }));
 }
 
-/** 타임라인 안에서 카드별 배치 횟수 (중복 배지용) */
 export function countByCard(t: Timeline): Map<string, number> {
   const counts = new Map<string, number>();
   for (const i of t.items) counts.set(i.cardId, (counts.get(i.cardId) ?? 0) + 1);

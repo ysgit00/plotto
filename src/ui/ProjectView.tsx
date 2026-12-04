@@ -64,7 +64,7 @@ export function ProjectView({ project }: { project: Project }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  /** 배치 + 중복이면 알림 (결정 1) */
+  /** 배치 + 중복이면 알림 */
   const place = (cardId: string, index?: number) => {
     const existing = timeline.items.findIndex((i) => i.cardId === cardId);
     s.placeCard(timeline.id, cardId, index);

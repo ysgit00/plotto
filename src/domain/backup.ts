@@ -77,7 +77,6 @@ export function importProjectFile(text: string): Project {
     }
     const items = t.items
       .filter((i): i is { id: string; cardId: string } => isObject(i) && typeof i.id === 'string' && typeof i.cardId === 'string')
-      // 없는 카드를 가리키는 배치는 버린다
       .filter((i) => cards[i.cardId])
       .map((i) => ({ id: i.id, cardId: i.cardId }));
     return { id: t.id, name: t.name, items };

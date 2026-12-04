@@ -15,7 +15,7 @@ const PATHS = {
   compact: 'M2.5 2.5h11v2.5h-11zM2.5 6.75h11v2.5h-11zM2.5 11h11v2.5h-11z',
 } as const;
 
-export type IconName = keyof typeof PATHS | 'grip';
+type IconName = keyof typeof PATHS | 'grip';
 
 export function Icon({ name }: { name: IconName }) {
   return (

@@ -3,7 +3,6 @@ import type { Card, Project } from './types';
 /** 앞의 # 와 공백을 정리. 빈 문자열이면 무시 대상 */
 export const normalizeTag = (raw: string) => raw.trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ');
 
-/** 태그별 사용 카드 수 */
 export function tagCounts(p: Project): Map<string, number> {
   const count = new Map<string, number>();
   for (const c of Object.values(p.cards)) for (const t of c.tags ?? []) count.set(t, (count.get(t) ?? 0) + 1);
