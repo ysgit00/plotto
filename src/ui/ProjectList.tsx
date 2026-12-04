@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore';
 import { downloadProject } from './download';
 import { ConfirmDialog } from './Modal';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 
 export function ProjectList() {
   const projects = useStore((s) => s.projects);
@@ -38,7 +39,9 @@ export function ProjectList() {
   return (
     <>
       <header className="topbar">
-        <h1 className="grow">Plotto</h1>
+        <h1 className="grow">
+          <Logo />
+        </h1>
         <button type="button" onClick={() => fileRef.current?.click()}>
           가져오기
         </button>

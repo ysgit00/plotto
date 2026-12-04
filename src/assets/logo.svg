@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -131 2416 754" fill="currentColor" role="img" aria-label="plotto">
+  <title>plotto</title>
+  <!-- 단독 표시(README 등)용 색. 앱에서는 Logo 컴포넌트가 이 블록을 빼고 글자색을 따른다 -->
+  <style>svg { color: #0a0a0a } @media (prefers-color-scheme: dark) { svg { color: #fff } }</style>
+  <rect x="0" y="14" width="121" height="609"/>
+  <path fill-rule="evenodd" d="M0 246a246 246 0 1 0 492 0a246 246 0 1 0 -492 0M121 246a125 125 0 1 0 250 0a125 125 0 1 0 -250 0"/>
+  <rect x="552" y="-131" width="121" height="609"/>
+  <path fill-rule="evenodd" d="M738 246a246 246 0 1 0 492 0a246 246 0 1 0 -492 0M859 246a125 125 0 1 0 250 0a125 125 0 1 0 -250 0"/>
+  <path d="M1371.5 -110H1492.5V312A59 59 0 0 0 1551.5 371H1581.5L1560.2 492H1551.5A180 180 0 0 1 1371.5 312Z"/>
+  <path d="M1661.5 -110H1782.5V312A59 59 0 0 0 1841.5 371H1871.5L1850.2 492H1841.5A180 180 0 0 1 1661.5 312Z"/>
+  <rect x="1252" y="14" width="650" height="121"/>
+  <path fill-rule="evenodd" d="M1924 246a246 246 0 1 0 492 0a246 246 0 1 0 -492 0M2045 246a125 125 0 1 0 250 0a125 125 0 1 0 -250 0"/>
+</svg>

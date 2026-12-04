@@ -1,6 +1,6 @@
-# plotto
+<h1><img src="src/assets/logo.svg" alt="plotto" height="48"></h1>
 
-아이디어 카드를 드래그앤드롭으로 세로 타임라인에 배치하고, 정리된 텍스트로 출력하는 도구.
+아이디어 카드를 드래그앤드롭으로 세로 타임라인에 배치하고, 정리된 텍스트나 이미지로 출력하는 도구.
 설계 문서: [docs/IDEA.md](docs/IDEA.md)
 
 사용: https://ysgit00.github.io/plotto/ (main 에 push 하면 GitHub Actions 가 자동 배포)

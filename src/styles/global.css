@@ -149,6 +149,9 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 /* ── 프로젝트 화면 ──────────────────── */
 .project { display: flex; flex-direction: column; height: 100dvh; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+/* 워드마크: 높이만 정하고 너비는 비율대로. 색은 글자색 */
+.logo { display: inline-flex; }
+.logo svg { display: block; height: 26px; width: auto; }
 .topbar .icon-btn { color: rgb(255 255 255 / 0.8); }
 /* 선 대신 반투명 면: 보조 8%, 주 버튼 18% (보관함 머리 버튼과 같은 단계) */
 .topbar > button:not(.icon-btn, .link) { font-weight: 600; border-color: transparent; background: rgb(255 255 255 / 0.08); color: var(--text); }
