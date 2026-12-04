@@ -69,9 +69,12 @@ export function ProjectList() {
         <ul>
           {list.map((p) => (
             <li key={p.id} className="row">
-              <button type="button" className="link grow" onClick={() => openProject(p.id)}>
-                {p.name}
-              </button>
+              <div className="project-info grow">
+                <button type="button" className="link" onClick={() => openProject(p.id)}>
+                  {p.name}
+                </button>
+                {p.summary && <p className="project-summary small muted">{p.summary}</p>}
+              </div>
               <span className="muted small">
                 카드 {Object.keys(p.cards).length} · 타임라인 {p.timelines.length}
               </span>
@@ -98,7 +101,7 @@ export function ProjectList() {
           <p>
             <strong>{projects[deletingId]?.name}</strong> 프로젝트와 모든 카드·타임라인을 삭제합니다.
           </p>
-          <p className="small muted">필요하면 먼저 목록의 내려받기 버튼으로 백업 파일을 내려받으세요.</p>
+          <p className="small muted">되돌릴 수 없습니다. 필요하면 먼저 백업하세요.</p>
         </ConfirmDialog>
       )}
       </main>

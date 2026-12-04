@@ -138,16 +138,18 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .project-list form input { flex: 1; }
 .project-list ul { display: grid; border-top: 1px solid var(--line); }
 .project-list li { padding: 14px 4px; border-bottom: 1px solid var(--line); transition: background 0.12s; }
+.project-info { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.project-info .link { font-size: 1.05rem; font-weight: 600; }
+.project-info .project-summary { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-list li:hover { background: var(--hover); }
 
 /* ── 프로젝트 화면 ──────────────────── */
 .project { display: flex; flex-direction: column; height: 100dvh; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
 .topbar .icon-btn { color: rgb(255 255 255 / 0.8); }
-.topbar > button:not(.icon-btn) { font-weight: 600; }
 /* 선 대신 반투명 면: 보조 8%, 주 버튼 18% (보관함 머리 버튼과 같은 단계) */
-.topbar > button:not(.icon-btn) { border-color: transparent; background: rgb(255 255 255 / 0.08); color: var(--text); }
-.topbar > button:not(.icon-btn):hover:not(:disabled) { border-color: transparent; background: rgb(255 255 255 / 0.14); }
+.topbar > button:not(.icon-btn, .link) { font-weight: 600; border-color: transparent; background: rgb(255 255 255 / 0.08); color: var(--text); }
+.topbar > button:not(.icon-btn, .link):hover:not(:disabled) { border-color: transparent; background: rgb(255 255 255 / 0.14); }
 .topbar > button.primary { background: rgb(255 255 255 / 0.18); }
 .topbar > button.primary:hover:not(:disabled) { background: rgb(255 255 255 / 0.26); }
 /* 보관함은 상단바보다 살짝 밝게. 카드는 반투명 (들어 올리거나 타임라인에 놓이면 흰 카드) */
@@ -345,6 +347,16 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .topbar .inline-edit .icon-btn { opacity: 0; }
 .topbar .inline-edit:hover .icon-btn, .topbar .inline-edit .icon-btn:focus-visible { opacity: 1; }
 @media (hover: none) { .topbar .inline-edit .icon-btn { opacity: 1; } }
+/* 프로젝트 설명: 제목 아래 흐리게. 비어 있으면 상단바에 마우스를 올렸을 때만 "설명 추가" (자리는 유지) */
+.project-heading { display: grid; justify-items: start; gap: 2px; }
+.project-heading > * { max-width: 100%; }
+.topbar .project-summary { height: 22px; box-sizing: border-box; color: var(--muted); font-size: 0.85rem; } /* 설명·안내·입력 상태에서 상단바 높이가 같도록 */
+.topbar .project-summary .inline-edit-text { color: var(--muted); }
+.inline-edit-placeholder { white-space: nowrap; }
+.topbar .inline-edit-placeholder, .topbar .inline-edit-placeholder:hover { opacity: 0; transition: opacity 0.12s; }
+.topbar:hover .inline-edit-placeholder, .topbar .inline-edit-placeholder:focus-visible { opacity: 1; }
+.topbar .inline-edit-placeholder:hover { color: var(--text); }
+@media (hover: none) { .topbar .inline-edit-placeholder { opacity: 1; } }
 .inline-edit-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inline-edit-input { font-size: inherit; font-weight: inherit; padding: 2px 6px; width: min(100%, 360px); }
 

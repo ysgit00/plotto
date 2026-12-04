@@ -1,3 +1,4 @@
+import { newTimeline, setProjectSummary } from './project';
 import { normalizeTag } from './tags';
 import type { Card, Project, Timeline } from './types';
 
@@ -78,14 +79,15 @@ export function importProjectFile(text: string): Project {
     return { id: t.id, name: t.name, items };
   });
 
-  return {
+  const project: Project = {
     id: crypto.randomUUID(),
     name: p.name,
     version: 0,
     updatedAt: new Date().toISOString(),
     cards,
-    timelines,
+    timelines: timelines.length ? timelines : [newTimeline()],
   };
+  return typeof p.summary === 'string' ? setProjectSummary(project, p.summary) : project;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

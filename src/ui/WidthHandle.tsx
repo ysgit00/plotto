@@ -48,7 +48,7 @@ export function WidthHandle({ width, min, max, defaultWidth, onChange }: Props) 
       aria-valuemin={min}
       aria-valuemax={max}
       data-dragging={dragging || undefined}
-      title="끌어서 카드 너비 조절 · 더블클릭: 기본 너비"
+      title="카드 너비 · 더블클릭: 기본값"
       onPointerDown={onPointerDown}
       onDoubleClick={() => onChange(defaultWidth)}
     />

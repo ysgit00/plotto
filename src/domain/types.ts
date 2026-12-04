@@ -23,6 +23,8 @@ export type Timeline = {
 export type Project = {
   id: string;
   name: string;
+  /** 목록에서 구분하기 위한 한 줄 설명 (서식 없음, 없으면 키 자체가 없다) */
+  summary?: string;
   version: number;
   updatedAt: string;
   cards: Record<string, Card>;

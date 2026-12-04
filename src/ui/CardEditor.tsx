@@ -38,10 +38,7 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
           <p>이 카드를 삭제합니다.</p>
         ) : (
           <>
-            <p>
-              이 카드는 타임라인 <strong>{usage.length}개</strong>에 <strong>{total}번</strong> 배치되어 있습니다.
-              삭제하면 모든 배치도 함께 제거됩니다.
-            </p>
+            <p>배치도 함께 지워집니다:</p>
             <ul>
               {usage.map((u) => (
                 <li key={u.timelineId}>
@@ -90,7 +87,7 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
           <button type="button" aria-pressed={!isChapter} onClick={() => setIsChapter(false)}>
             카드
           </button>
-          <button type="button" aria-pressed={isChapter} onClick={() => setIsChapter(true)} title="타임라인을 나누는 구분 헤더 (번호 없음)">
+          <button type="button" aria-pressed={isChapter} onClick={() => setIsChapter(true)}>
             챕터
           </button>
         </div>
@@ -101,7 +98,7 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
       </div>
       <div className="field">
         <span>상세 설명</span>
-        <RichTextEditor value={description} onChange={setDescription} placeholder="자세한 내용 (Ctrl+B 굵게, Ctrl+I 이탤릭)" />
+        <RichTextEditor value={description} onChange={setDescription} placeholder="자세한 내용" />
       </div>
     </Modal>
   );

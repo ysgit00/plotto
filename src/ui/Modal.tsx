@@ -33,12 +33,11 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
 type ConfirmProps = {
   title: string;
   children: ReactNode;
-  confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-export function ConfirmDialog({ title, children, confirmLabel = '삭제', onConfirm, onCancel }: ConfirmProps) {
+export function ConfirmDialog({ title, children, onConfirm, onCancel }: ConfirmProps) {
   return (
     <Modal
       title={title}
@@ -49,7 +48,7 @@ export function ConfirmDialog({ title, children, confirmLabel = '삭제', onConf
             취소
           </button>
           <button type="button" className="danger" onClick={onConfirm}>
-            {confirmLabel}
+            삭제
           </button>
         </>
       }

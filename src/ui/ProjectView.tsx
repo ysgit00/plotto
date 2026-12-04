@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useEffect, useState } from 'react';
-import { cardUsage, countByCard } from '../domain/project';
+import { cardUsage, countByCard, SUMMARY_MAX } from '../domain/project';
 import { allTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
@@ -53,7 +53,7 @@ export function ProjectView({ project }: { project: Project }) {
   useUndoShortcuts(s.undo, s.redo);
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
-  const counts = timeline ? countByCard(timeline) : new Map<string, number>();
+  const counts = countByCard(timeline);
   const cards = Object.values(project.cards);
   const tags = allTags(project);
 
@@ -66,10 +66,9 @@ export function ProjectView({ project }: { project: Project }) {
 
   /** 배치 + 중복이면 알림 (결정 1) */
   const place = (cardId: string, index?: number) => {
-    if (!timeline) return;
     const existing = timeline.items.findIndex((i) => i.cardId === cardId);
     s.placeCard(timeline.id, cardId, index);
-    if (existing !== -1 && project.cards[cardId]?.kind !== 'chapter') showToast(`이미 ${existing + 1}번째 위치에 있는 카드입니다. 중복 배치했습니다.`);
+    if (existing !== -1 && project.cards[cardId]?.kind !== 'chapter') showToast(`이미 ${existing + 1}번째에 있는 카드입니다`);
   };
 
   const onDragStart = (e: DragStartEvent) => {
@@ -112,7 +111,7 @@ export function ProjectView({ project }: { project: Project }) {
   const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
     resetDrag();
     setPlacedFromPool(String(active.id).startsWith(POOL_PREFIX) && (gapIndex !== null || (!!over && activatorEvent instanceof KeyboardEvent)));
-    if (!over || !timeline) return;
+    if (!over) return;
     const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
 
     if (String(active.id).startsWith(POOL_PREFIX)) {
@@ -142,19 +141,29 @@ export function ProjectView({ project }: { project: Project }) {
         <button type="button" className="icon-btn" aria-label="프로젝트 목록" onClick={() => s.openProject(null)}>
           <Icon name="back" />
         </button>
-        <h1 className="grow">
-          <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
-        </h1>
+        <div className="project-heading grow">
+          <h1>
+            <InlineEdit value={project.name} label="프로젝트 이름" onSave={s.renameProject} />
+          </h1>
+          <InlineEdit
+            className="project-summary"
+            value={project.summary ?? ''}
+            label="프로젝트 설명"
+            placeholder="설명 추가"
+            maxLength={SUMMARY_MAX}
+            onSave={s.setProjectSummary}
+          />
+        </div>
         <button type="button" className="icon-btn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)" onClick={s.undo} disabled={!s.past.length}>
           <Icon name="undo" />
         </button>
         <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!s.future.length}>
           <Icon name="redo" />
         </button>
-        <button type="button" onClick={() => downloadProject(project)} title="프로젝트 백업 파일(.json) 내려받기">
+        <button type="button" onClick={() => downloadProject(project)} title="백업 파일 내려받기">
           백업
         </button>
-        <button type="button" className="primary" onClick={() => setExporting(true)} disabled={!timeline}>
+        <button type="button" className="primary" onClick={() => setExporting(true)}>
           출력
         </button>
       </header>
@@ -164,7 +173,7 @@ export function ProjectView({ project }: { project: Project }) {
           보관함 ({cards.length})
         </button>
         <button type="button" className={pane === 'timeline' ? 'is-active' : ''} onClick={() => setPane('timeline')}>
-          타임라인 ({timeline?.items.length ?? 0})
+          타임라인 ({timeline.items.length})
         </button>
       </nav>
 
@@ -187,7 +196,7 @@ export function ProjectView({ project }: { project: Project }) {
                 <button
                   key={t.id}
                   type="button"
-                  className={t.id === timeline?.id ? 'tab is-active' : 'tab'}
+                  className={t.id === timeline.id ? 'tab is-active' : 'tab'}
                   onClick={() => {
                     setActiveTid(t.id);
                     setRenamingTimeline(false);
@@ -209,46 +218,44 @@ export function ProjectView({ project }: { project: Project }) {
               </button>
             </nav>
             <div className="pane timeline-pane" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
-              {timeline && (
-                <div className="tl-frame">
-                  <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
-                  <header className="pane-header">
-                    <h2 className="tl-name">
-                      <InlineEdit
-                        value={timeline.name}
-                        label="타임라인 이름"
-                        editing={renamingTimeline}
-                        onEditingChange={setRenamingTimeline}
-                        onSave={(name) => s.renameTimeline(timeline.id, name)}
-                      />
-                    </h2>
-                    {project.timelines.length > 1 && (
-                      <button type="button" className="icon-btn tl-delete" aria-label="타임라인 삭제" title="타임라인 삭제" onClick={() => setDeletingTimeline(true)}>
-                        <Icon name="trash" />
-                      </button>
-                    )}
-                    <div className="segmented icons push-right" role="group" aria-label="카드 표시">
-                      <button type="button" aria-pressed={showDescription} aria-label="상세 설명 보이기" title="상세 설명 보이기" onClick={() => setShowDescription(true)}>
-                        <Icon name="detail" />
-                      </button>
-                      <button type="button" aria-pressed={!showDescription} aria-label="제목만" title="제목만" onClick={() => setShowDescription(false)}>
-                        <Icon name="compact" />
-                      </button>
-                    </div>
-                  </header>
-                  <TimelineView
-                    showDescription={showDescription}
-                    timeline={timeline}
-                    cards={project.cards}
-                    counts={counts}
-                    highlightCardId={hoverCardId}
-                    gapIndex={gapIndex}
-                    onHover={setHoverCardId}
-                    onEdit={setEditing}
-                    onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
-                  />
-                </div>
-              )}
+              <div className="tl-frame">
+                <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
+                <header className="pane-header">
+                  <h2 className="tl-name">
+                    <InlineEdit
+                      value={timeline.name}
+                      label="타임라인 이름"
+                      editing={renamingTimeline}
+                      onEditingChange={setRenamingTimeline}
+                      onSave={(name) => s.renameTimeline(timeline.id, name)}
+                    />
+                  </h2>
+                  {project.timelines.length > 1 && (
+                    <button type="button" className="icon-btn tl-delete" aria-label="타임라인 삭제" title="타임라인 삭제" onClick={() => setDeletingTimeline(true)}>
+                      <Icon name="trash" />
+                    </button>
+                  )}
+                  <div className="segmented icons push-right" role="group" aria-label="카드 표시">
+                    <button type="button" aria-pressed={showDescription} aria-label="상세 설명 보이기" title="상세 설명 보이기" onClick={() => setShowDescription(true)}>
+                      <Icon name="detail" />
+                    </button>
+                    <button type="button" aria-pressed={!showDescription} aria-label="제목만" title="제목만" onClick={() => setShowDescription(false)}>
+                      <Icon name="compact" />
+                    </button>
+                  </div>
+                </header>
+                <TimelineView
+                  showDescription={showDescription}
+                  timeline={timeline}
+                  cards={project.cards}
+                  counts={counts}
+                  highlightCardId={hoverCardId}
+                  gapIndex={gapIndex}
+                  onHover={setHoverCardId}
+                  onEdit={setEditing}
+                  onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
+                />
+              </div>
             </div>
           </section>
         </div>
@@ -293,11 +300,11 @@ export function ProjectView({ project }: { project: Project }) {
         />
       )}
 
-      {exporting && timeline && (
+      {exporting && (
         <ExportView project={project} timelineId={timeline.id} onClose={() => setExporting(false)} />
       )}
 
-      {deletingTimeline && timeline && (
+      {deletingTimeline && (
         <ConfirmDialog
           title="타임라인 삭제"
           onCancel={() => setDeletingTimeline(false)}

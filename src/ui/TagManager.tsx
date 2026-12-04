@@ -21,7 +21,7 @@ export function TagManager({ tags, counts, onRename, onDelete, onClose }: Props)
         <p className="muted">태그가 없습니다. 카드 편집에서 추가하세요.</p>
       ) : (
         <>
-          <p className="small muted">이름을 바꾸면 모든 카드에 반영됩니다. 이미 있는 이름으로 바꾸면 하나로 합쳐집니다.</p>
+          <p className="small muted">이미 있는 이름으로 바꾸면 합쳐집니다.</p>
           <ul className="tag-manager">
             {tags.map((t) => (
               <li key={t} className="row">

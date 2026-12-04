@@ -21,6 +21,7 @@ type Actions = {
   openProject: (id: string | null) => void;
   deleteProject: (id: string) => void;
   renameProject: (name: string) => void;
+  setProjectSummary: (summary: string) => void;
 
   addCard: (fields: Omit<Card, 'id'>) => void;
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
@@ -90,6 +91,7 @@ export const useStore = create<State & Actions>()(
             return s.currentProjectId === id ? { projects, currentProjectId: null, ...fresh } : { projects };
           }),
         renameProject: (name) => edit((p) => P.renameProject(p, name)),
+        setProjectSummary: (summary) => edit((p) => P.setProjectSummary(p, summary)),
 
         addCard: (fields) => edit((p) => P.addCard(p, fields)),
         updateCard: (cardId, patch) => edit((p) => P.updateCard(p, cardId, patch)),

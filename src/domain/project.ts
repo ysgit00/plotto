@@ -3,6 +3,8 @@ import type { Card, Project, Timeline } from './types';
 
 const newId = () => crypto.randomUUID();
 
+export const newTimeline = (name = '타임라인 1'): Timeline => ({ id: newId(), name, items: [] });
+
 export function createProject(name: string): Project {
   return {
     id: newId(),
@@ -10,12 +12,21 @@ export function createProject(name: string): Project {
     version: 0,
     updatedAt: new Date().toISOString(),
     cards: {},
-    timelines: [{ id: newId(), name: '타임라인 1', items: [] }],
+    timelines: [newTimeline()],
   };
 }
 
 export function renameProject(p: Project, name: string): Project {
   return { ...p, name };
+}
+
+export const SUMMARY_MAX = 80;
+
+/** 한 줄 설명. 공백뿐이면 지운다 */
+export function setProjectSummary(p: Project, summary: string): Project {
+  const { summary: _old, ...rest } = p;
+  const next = summary.replace(/\s+/g, ' ').trim().slice(0, SUMMARY_MAX);
+  return next ? { ...rest, summary: next } : rest;
 }
 
 // ── 카드 ────────────────────────────────────────────
@@ -57,14 +68,16 @@ export function cardUsage(p: Project, cardId: string): CardUsage[] {
 // ── 타임라인 ────────────────────────────────────────
 
 export function addTimeline(p: Project, name: string): Project {
-  return { ...p, timelines: [...p.timelines, { id: newId(), name, items: [] }] };
+  return { ...p, timelines: [...p.timelines, newTimeline(name)] };
 }
 
 export function renameTimeline(p: Project, timelineId: string, name: string): Project {
   return mapTimeline(p, timelineId, (t) => ({ ...t, name }));
 }
 
+/** 프로젝트에는 타임라인이 항상 하나 이상 있다: 마지막 하나는 지우지 않는다 */
 export function deleteTimeline(p: Project, timelineId: string): Project {
+  if (p.timelines.length < 2) return p;
   return { ...p, timelines: p.timelines.filter((t) => t.id !== timelineId) };
 }
 

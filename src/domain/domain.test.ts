@@ -15,6 +15,19 @@ function setup() {
 }
 
 describe('project', () => {
+  it('마지막 타임라인은 지우지 않는다', () => {
+    const { p, tid } = setup();
+    expect(P.deleteTimeline(p, tid)).toBe(p);
+  });
+
+  it('설명은 한 줄로 다듬고, 비우면 지운다', () => {
+    const { p } = setup();
+    const q = P.setProjectSummary(p, '  바닷가\n마을  ');
+    expect(q.summary).toBe('바닷가 마을');
+    expect(P.setProjectSummary(q, '   ')).not.toHaveProperty('summary');
+    expect(P.setProjectSummary(p, 'x'.repeat(100)).summary).toHaveLength(P.SUMMARY_MAX);
+  });
+
   it('카드 중복 배치를 허용하고 개수를 센다', () => {
     const { p, a, b, tid } = setup();
     let q = P.placeCard(p, tid, a);
@@ -149,6 +162,19 @@ describe('backup', () => {
     expect(imported.name).toBe(q.name);
     expect(imported.cards).toEqual(q.cards);
     expect(imported.timelines).toEqual(q.timelines);
+  });
+
+  it('프로젝트 설명도 함께 옮긴다', () => {
+    const { p } = setup();
+    expect(importProjectFile(exportProjectFile(P.setProjectSummary(p, '바닷가 마을'))).summary).toBe('바닷가 마을');
+    expect(importProjectFile(exportProjectFile(p))).not.toHaveProperty('summary');
+  });
+
+  it('타임라인이 없으면 하나 만든다', () => {
+    const { p } = setup();
+    const file = JSON.parse(exportProjectFile(p));
+    file.project.timelines = [];
+    expect(importProjectFile(JSON.stringify(file)).timelines).toHaveLength(1);
   });
 
   it('없는 카드를 가리키는 배치는 버린다', () => {

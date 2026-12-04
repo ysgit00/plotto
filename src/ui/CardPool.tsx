@@ -34,7 +34,7 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
   return (
     <section className="pane pool" aria-label="카드 보관함">
       <header className="pane-header">
-        <button type="button" className="grow" onClick={onNewChapter} title="타임라인을 나누는 구분 헤더">
+        <button type="button" className="grow" onClick={onNewChapter}>
           + 챕터
         </button>
         <button type="button" className="primary grow" onClick={onNew}>
@@ -42,19 +42,17 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
         </button>
       </header>
       {cards.length > 0 && (
-        <div className="pool-filter row">
-          <label className="search grow">
-            <Icon name="search" />
-            <input
-              type="search"
-              value={query}
-              placeholder="검색 (제목·설명·#태그)"
-              aria-label="카드 검색"
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-            />
-          </label>
-        </div>
+        <label className="search pool-filter">
+          <Icon name="search" />
+          <input
+            type="search"
+            value={query}
+            placeholder="검색 (제목·설명·#태그)"
+            aria-label="카드 검색"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          />
+        </label>
       )}
       {tags.length > 0 && (
         <div className="tag-filter" aria-label="태그로 거르기">
@@ -76,7 +74,6 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
             className={unplacedOnly ? 'tab is-active' : 'tab'}
             aria-pressed={unplacedOnly}
             onClick={() => setUnplacedOnly(true)}
-            title="현재 타임라인에 없는 카드"
           >
             미배치
           </button>
@@ -153,7 +150,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
         <CardTags tags={card.tags} />
       </div>
       {count > 0 && (
-        <span className="count" title="현재 타임라인에 배치된 횟수">
+        <span className="count" title="배치 횟수">
           ×{count}
         </span>
       )}
