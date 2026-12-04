@@ -102,6 +102,9 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
   background: var(--text); border-color: var(--text); color: var(--bg); position: relative;
 }
 .segmented.icons button { display: inline-flex; padding: 4px 8px; font-size: 16px; }
+/* 카드 표시 전환(타임라인 모눈 위): 꺼진 버튼은 흰색 반투명 바탕 */
+.segmented.icons button:not([aria-pressed='true']) { background: rgb(255 255 255 / 0.7); }
+.segmented.icons button:not([aria-pressed='true']):hover:not(:disabled) { background: rgb(255 255 255 / 0.95); }
 
 /* ── 유틸 ───────────────────────────── */
 .row { display: flex; align-items: center; gap: 8px; }
@@ -232,17 +235,21 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .timeline {
   --line-x: 12px;   /* 선 왼쪽 위치 */
   --line-w: 3px;
+  --rail: rgb(0 0 0 / 0.82); /* 선·가지: 검정에 가깝게, 점(불투명 검정)보다 살짝만 낮게 */
   --row-y: 24px;    /* 카드 첫 줄 중심 */
   position: relative;
   min-height: 120px;
-  padding: 0 0 48px 40px;
+  padding: 0 0 80px 40px; /* 아래 여백: 선이 사라지는 구간이 마지막 카드 옆까지 올라오지 않게 */
 }
-.timeline::before, .timeline::after {
+/* 선: 위는 둥글게, 아래 끝 96px 은 서서히 사라지게 (끝이 딱 끊기지 않도록) */
+.timeline::before {
   content: ''; position: absolute; left: var(--line-x); width: var(--line-w);
+  top: 0; bottom: 0; border-radius: 999px;
+  background: var(--rail);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 96px), transparent);
+  transition: width 0.12s, left 0.12s, background 0.12s;
 }
-.timeline::before { top: 0; bottom: 40px; background: var(--text); transition: width 0.12s, left 0.12s; }
-.timeline::after { bottom: 0; height: 40px; width: 0; border-left: var(--line-w) dotted var(--line); }
-.timeline.is-over::before { --line-x: 10px; --line-w: 7px; }
+.timeline.is-over::before { --line-x: 10px; --line-w: 7px; background: var(--text); }
 .timeline .empty { padding: 14px 4px; }
 
 .timeline > .card { border-radius: 0; }
@@ -250,7 +257,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .timeline > .card::before {
   content: ''; position: absolute; top: calc(var(--row-y) - 2px); height: 2px;
   left: calc(var(--line-x) + var(--line-w) / 2 - 41px); width: calc(40px - var(--line-x) - var(--line-w) / 2);
-  background: var(--text);
+  background: var(--rail);
 }
 /* 점: 선 위의 원 */
 .timeline > .card::after {
@@ -290,6 +297,10 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 /* 손잡이 표시: 왼쪽 여백에 겹쳐 호버 때만 */
 .grip { position: absolute; left: 4px; top: 16px; display: flex; font-size: 16px; color: var(--muted); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
 .card:hover .grip { opacity: 1; }
+/* 타임라인 카드의 편집·빼기 버튼: 호버(또는 키보드 포커스) 때만 */
+.timeline > .card .icon-btn { opacity: 0; transition: opacity 0.12s, color 0.12s; }
+.timeline > .card:is(:hover, :focus-within) .icon-btn { opacity: 1; }
+@media (hover: none) { .timeline > .card .icon-btn { opacity: 1; } }
 .timeline > .card.is-chapter .grip { display: none; }
 @media (hover: none) { .grip { display: none; } }
 .card.overlay { box-shadow: 0 12px 32px rgb(0 0 0 / 0.12); cursor: grabbing; }
@@ -308,7 +319,10 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 .timeline > .card.is-chapter:first-child { margin-top: 0; }
 .timeline > .card.is-chapter .card-title { font-size: 1.1rem; }
 /* 챕터 가지는 제목 앞까지 이어 구분선처럼 */
-.timeline > .card.is-chapter::before { height: 3px; width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); }
+/* 끝은 둥글게 (선 위 끝과 같은 모양) */
+.timeline > .card.is-chapter::before {
+  height: 3px; width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); border-radius: 999px;
+}
 .timeline > .card.is-chapter::after { --s: 17px; --c: calc(var(--row-y) - 0.5px); }
 
 /* ── 태그 ───────────────────────────── */
