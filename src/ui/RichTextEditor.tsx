@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { parseLines, serializeLines, type Inline, type Line, type LineKind } from '../domain/markdown';
+import { inlinePart, parseLines, serializeLines, type Inline, type Line, type LineKind, type Style } from '../domain/markdown';
 
 /**
  * 서식이 바로 보이는 설명 편집기.
@@ -193,7 +193,6 @@ function linesToDom(lines: Line[]): DocumentFragment {
   return frag;
 }
 
-type Style = { bold: boolean; italic: boolean; strike: boolean };
 const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE']);
 
 /** 편집기 DOM → 줄 목록. 브라우저마다 다른 마크업(b/strong, div/br 등)을 흡수한다. */
@@ -212,7 +211,7 @@ function domToLines(root: HTMLElement): Line[] {
   const walk = (node: Node, style: Style, listKind: LineKind) => {
     if (node.nodeType === Node.TEXT_NODE) {
       const text = (node.textContent ?? '').replace(/[\n\u200b]/g, '').replace(/\u00a0/g, ' ');
-      if (text) cur.parts.push({ text, ...pick(style) });
+      if (text) cur.parts.push(inlinePart(text, style));
       return;
     }
     if (!(node instanceof HTMLElement)) return;
@@ -250,9 +249,3 @@ function domToLines(root: HTMLElement): Line[] {
   while (lines.length && lines.at(-1)!.parts.length === 0) lines.pop();
   return lines;
 }
-
-const pick = (s: Style): Omit<Inline, 'text'> => ({
-  ...(s.bold && { bold: true }),
-  ...(s.italic && { italic: true }),
-  ...(s.strike && { strike: true }),
-});

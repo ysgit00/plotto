@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { exportTimeline, type ExportOptions } from '../domain/exportText';
 import type { Project } from '../domain/types';
 import { Modal } from './Modal';
@@ -10,10 +10,15 @@ export function ExportView({ project, timelineId, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const text = exportTimeline(project, timelineId, opts);
 
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   const copy = async () => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
@@ -34,20 +39,16 @@ export function ExportView({ project, timelineId, onClose }: Props) {
           <option value="markdown">Markdown</option>
           <option value="text">일반 텍스트</option>
         </select>
-        <label>
+        <label className="check">
           <input
             type="checkbox"
             checked={opts.withDescription}
             onChange={(e) => setOpts({ ...opts, withDescription: e.target.checked })}
-          />{' '}
+          />
           상세 설명
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={opts.numbered}
-            onChange={(e) => setOpts({ ...opts, numbered: e.target.checked })}
-          />{' '}
+        <label className="check">
+          <input type="checkbox" checked={opts.numbered} onChange={(e) => setOpts({ ...opts, numbered: e.target.checked })} />
           번호
         </label>
       </div>

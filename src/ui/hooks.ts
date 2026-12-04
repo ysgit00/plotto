@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 export function useToast() {
   const [msg, setMsg] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const show = (m: string) => {
     setMsg(m);
     clearTimeout(timer.current);

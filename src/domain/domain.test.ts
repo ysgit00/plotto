@@ -125,7 +125,7 @@ describe('exportTimeline', () => {
     );
   });
 
-  it('챕터은 번호 없는 소제목이 되고 번호를 건너뛴다', () => {
+  it('챕터는 번호 없는 소제목이 되고 번호를 건너뛴다', () => {
     const { p, a, b, tid } = setup();
     let q = P.addCard(p, { title: '1막', description: '*발단*', kind: 'chapter' });
     const s = Object.keys(q.cards).find((id) => q.cards[id].kind === 'chapter')!;

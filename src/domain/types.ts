@@ -1,7 +1,7 @@
 export type Card = {
   id: string;
   title: string;
-  /** 간단 Markdown: **굵게**, *이탤릭*, "- " 불릿 */
+  /** 미니 Markdown: **굵게**, *이탤릭*, ~~취소선~~, "- " 불릿, "1. " 번호 목록 (markdown.ts) */
   description: string;
   /** 챕터 카드: 타임라인을 막/장으로 나누는 구분 헤더 (번호·중복 경고 없음) */
   kind?: 'chapter';

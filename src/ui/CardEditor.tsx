@@ -84,10 +84,17 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
           placeholder={isChapter ? '예: 1막 — 발단' : '한 줄 요약'}
         />
       </label>
-      <label className="small muted">
-        <input type="checkbox" checked={isChapter} onChange={(e) => setIsChapter(e.target.checked)} /> 챕터 카드
-        (타임라인을 나누는 구분 헤더, 번호 없음)
-      </label>
+      <div className="field">
+        <span>종류</span>
+        <div className="segmented" role="group" aria-label="카드 종류">
+          <button type="button" aria-pressed={!isChapter} onClick={() => setIsChapter(false)}>
+            카드
+          </button>
+          <button type="button" aria-pressed={isChapter} onClick={() => setIsChapter(true)} title="타임라인을 나누는 구분 헤더 (번호 없음)">
+            챕터
+          </button>
+        </div>
+      </div>
       <div className="field">
         <span>태그</span>
         <TagInput value={tags} suggestions={tagSuggestions} onChange={setTags} />

@@ -26,13 +26,10 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
   const [unplacedOnly, setUnplacedOnly] = useState(false);
   // 필터 태그가 모든 카드에서 사라지면 자동 해제
   const active = filter && tags.includes(filter) ? filter : null;
-  const shown = cards.filter(
-    (c) =>
-      (!active || c.tags?.includes(active)) &&
-      (!unplacedOnly || !usage.get(c.id)) &&
-      cardMatches(c, query),
-  );
-  const filtering = shown.length !== cards.length;
+  // 범위(전체/미배치)는 탭, 검색·태그는 그 안에서 거르기
+  const scope = unplacedOnly ? cards.filter((c) => !usage.get(c.id)) : cards;
+  const shown = scope.filter((c) => (!active || c.tags?.includes(active)) && cardMatches(c, query));
+  const filtering = shown.length !== scope.length;
 
   return (
     <section className="pane pool" aria-label="카드 보관함">
@@ -57,9 +54,6 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
               onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
             />
           </label>
-          <label className="small muted nowrap" title="현재 타임라인에 없는 카드만">
-            <input type="checkbox" checked={unplacedOnly} onChange={(e) => setUnplacedOnly(e.target.checked)} /> 미배치만
-          </label>
         </div>
       )}
       {tags.length > 0 && (
@@ -72,16 +66,31 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
           </button>
         </div>
       )}
+      {cards.length > 0 && (
+        <div className="pool-scope" role="group" aria-label="보관함 범위">
+          <button type="button" className={unplacedOnly ? 'tab' : 'tab is-active'} aria-pressed={!unplacedOnly} onClick={() => setUnplacedOnly(false)}>
+            전체
+          </button>
+          <button
+            type="button"
+            className={unplacedOnly ? 'tab is-active' : 'tab'}
+            aria-pressed={unplacedOnly}
+            onClick={() => setUnplacedOnly(true)}
+            title="현재 타임라인에 없는 카드"
+          >
+            미배치
+          </button>
+        </div>
+      )}
       {filtering && (
         <p className="small muted">
-          {cards.length}개 중 {shown.length}개{' '}
+          {scope.length}개 중 {shown.length}개{' '}
           <button
             type="button"
             className="link small filter-reset"
             onClick={() => {
               setQuery('');
               setFilter(null);
-              setUnplacedOnly(false);
             }}
           >
             필터 해제
@@ -90,6 +99,8 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
       )}
       {cards.length === 0 ? (
         <p className="muted">카드가 없습니다.</p>
+      ) : scope.length === 0 ? (
+        <p className="muted">모든 카드가 타임라인에 있습니다.</p>
       ) : shown.length === 0 ? (
         <p className="muted">조건에 맞는 카드가 없습니다.</p>
       ) : (

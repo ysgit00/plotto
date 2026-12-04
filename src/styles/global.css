@@ -5,8 +5,15 @@
   --line: rgb(0 0 0 / 0.12);
   --hover: rgb(0 0 0 / 0.04);
   --soft: rgb(0 0 0 / 0.06);
-  color: var(--text);
+  --danger: #d1242f;
+  --gap: 12px;
+  --radius: 4px; /* 카드·버튼만 살짝 둥글게 */
   color-scheme: light;
+  font-family: 'Pretendard Variable', sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 /* 어두운 영역: 상단바·보관함 */
 .topbar, .pool, .pane-switch {
@@ -20,16 +27,6 @@
   color-scheme: dark;
   background: var(--bg);
 }
-:root {
-  --danger: #d1242f;
-  --gap: 12px;
-  --radius: 4px; /* 카드·버튼만 살짝 둥글게 */
-  font-family: 'Pretendard Variable', sans-serif;
-  letter-spacing: -0.01em;
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-}
 
 /* ── 기본 ───────────────────────────── */
 * { box-sizing: border-box; }
@@ -40,10 +37,9 @@ h2 { font-size: 1rem; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 :focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
 
-button, input, select { font: inherit; color: inherit; border-radius: 0; }
-button { border-radius: var(--radius); }
-.tab, .pane-switch button { border-radius: 0; }
+button, input, select { font: inherit; color: inherit; }
 button {
+  border-radius: var(--radius);
   padding: 6px 12px;
   border: 1px solid var(--line);
   background: transparent;
@@ -57,9 +53,12 @@ button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--text)
 button.danger { color: var(--danger); }
 button.danger:hover:not(:disabled) { border-color: var(--danger); }
 button.link, button.link:hover { border: none; background: none; padding: 0; text-align: left; }
-.icon-btn, .icon-btn:hover:not(:disabled) { border: none; background: none; padding: 4px 8px; color: var(--muted); }
+.tab, .pane-switch button { border-radius: 0; }
+.icon-btn, .icon-btn:hover:not(:disabled) {
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  border: none; background: none; padding: 4px 8px; color: var(--muted);
+}
 .icon-btn:hover:not(:disabled) { color: var(--text); }
-.icon-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
 
 .icon {
   width: 1em; height: 1em; flex: none; vertical-align: -0.125em;
@@ -67,6 +66,7 @@ button.link, button.link:hover { border: none; background: none; padding: 0; tex
 }
 
 input, select {
+  border-radius: 0;
   padding: 8px;
   border: 1px solid var(--line);
   background: transparent;
@@ -74,7 +74,34 @@ input, select {
 }
 input:focus, select:focus { border-color: var(--text); }
 input::placeholder { color: var(--muted); }
-input[type='checkbox'] { accent-color: var(--text); }
+/* 체크박스: 기본 모양 대신 정사각형 + 각진 체크 (어두운 영역에서는 색이 반전) */
+input[type='checkbox'] {
+  appearance: none; flex: none; display: inline-grid; place-content: center;
+  width: 14px; height: 14px; margin: 0; padding: 0;
+  border: 1px solid var(--muted); border-radius: 2px; background: transparent; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+input[type='checkbox']::before {
+  content: ''; width: 8px; height: 4px; box-sizing: content-box;
+  border-left: 1.5px solid var(--bg); border-bottom: 1.5px solid var(--bg);
+  transform: translateY(-1px) rotate(-45deg); opacity: 0;
+}
+input[type='checkbox']:hover { border-color: var(--text); }
+input[type='checkbox']:checked { background: var(--text); border-color: var(--text); }
+input[type='checkbox']:checked::before { opacity: 1; }
+label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* 둘 중 하나 고르기 (예: 카드 | 챕터) */
+.segmented { display: inline-flex; justify-self: start; }
+.segmented button { border-radius: 0; color: var(--muted); }
+.segmented button + button { margin-left: -1px; }
+.segmented button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.segmented button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.segmented button:hover:not(:disabled) { color: var(--text); position: relative; }
+.segmented button[aria-pressed='true'], .segmented button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--text); border-color: var(--text); color: var(--bg); position: relative;
+}
+.segmented.icons button { display: inline-flex; padding: 4px 8px; font-size: 16px; }
 
 /* ── 유틸 ───────────────────────────── */
 .row { display: flex; align-items: center; gap: 8px; }
@@ -89,7 +116,6 @@ input[type='checkbox'] { accent-color: var(--text); }
 .tl-name .inline-edit { gap: 8px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
-.nowrap { white-space: nowrap; }
 
 .notice { margin: 0; padding: 8px 12px; border-left: 2px solid var(--text); background: var(--soft); }
 .notice.error { border-color: var(--danger); color: var(--danger); }
@@ -118,6 +144,12 @@ input[type='checkbox'] { accent-color: var(--text); }
 .project { display: flex; flex-direction: column; height: 100dvh; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
 .topbar .icon-btn { color: rgb(255 255 255 / 0.8); }
+.topbar > button:not(.icon-btn) { font-weight: 600; }
+/* 선 대신 반투명 면: 보조 8%, 주 버튼 18% (보관함 머리 버튼과 같은 단계) */
+.topbar > button:not(.icon-btn) { border-color: transparent; background: rgb(255 255 255 / 0.08); color: var(--text); }
+.topbar > button:not(.icon-btn):hover:not(:disabled) { border-color: transparent; background: rgb(255 255 255 / 0.14); }
+.topbar > button.primary { background: rgb(255 255 255 / 0.18); }
+.topbar > button.primary:hover:not(:disabled) { background: rgb(255 255 255 / 0.26); }
 /* 보관함은 상단바보다 살짝 밝게. 카드는 반투명 (들어 올리거나 타임라인에 놓이면 흰 카드) */
 .pool, .pane-switch { --bg: #1c1c1c; }
 .pool .card { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.1); }
@@ -144,11 +176,14 @@ input[type='checkbox'] { accent-color: var(--text); }
 .pool > .pane-header button.primary:hover:not(:disabled) { background: rgb(255 255 255 / 0.26); }
 .pool-filter { margin-bottom: 12px; }
 .pool .tag-filter { margin-bottom: 20px; }
-.pool .card-list { gap: 10px; }
-/* 검색: 사각형 대신 아랫줄 + 돋보기 */
-.search { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); color: var(--muted); }
-.search:focus-within { border-bottom-color: var(--text); color: var(--text); }
-.search input { flex: 1; min-width: 0; border: none; padding: 8px 0; color: var(--text); }
+/* 보관함 범위: 타임라인 탭과 같은 밑줄 탭, 반씩 */
+.pool-scope { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.pool-scope .tab, .pool-scope .tab:hover:not(:disabled) { flex: 1; padding: 8px 0 6px; font-size: 0.9rem; }
+/* 검색: 버튼(배경보다 밝음)과 반대로 배경보다 어두운 오목한 칸 */
+.search { display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; background: rgb(0 0 0 / 0.3); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3); color: var(--muted); transition: border-color 0.12s; }
+.search:hover { border-color: var(--line); }
+.search:focus-within { border-color: var(--text); color: var(--text); }
+.search input { flex: 1; min-width: 0; border: none; padding: 7px 0; background: none; color: var(--text); }
 .search input:focus-visible { outline: none; }
 .tag-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: var(--gap); }
 .filter-reset { text-decoration: underline; text-underline-offset: 2px; }
@@ -156,7 +191,6 @@ input[type='checkbox'] { accent-color: var(--text); }
 /* 타임라인: 왼쪽 굵은 선(::before)에 카드가 가지(::before)·점(::after)으로 달린다 */
 .timeline-pane {
   flex: 1;
-  --tl-w: 720px;
   /* 스크롤바 유무로 타임라인마다 가운데 정렬이 어긋나지 않게 자리를 항상 확보 */
   scrollbar-gutter: stable;
   /* 연한 회색 바탕 + 옅은 모눈 (내용과 함께 스크롤) */
@@ -166,18 +200,33 @@ input[type='checkbox'] { accent-color: var(--text); }
     #f4f4f3;
   background-attachment: local;
 }
-.tl-frame { position: relative; max-width: calc(var(--tl-w) + 40px); margin: 0 auto; }
+/* 오른쪽에 손잡이가 삐져나올 자리(24px)를 양쪽에 남겨 가로 스크롤이 생기지 않게 */
+.tl-frame { position: relative; max-width: min(calc(var(--tl-w) + 40px), calc(100% - 16px)); margin: 0 auto; }
 .tl-frame > .pane-header { gap: 12px; }
-/* 오른쪽 끝 = 카드 오른쪽 끝. 평소엔 위쪽 표시만, 올리거나 끌 때 전체 선 */
+/*
+ * 너비 손잡이: 카드 끝에서 띄운 자리(가운데가 끝선 + 16px)에 있는 막대.
+ * 평소엔 숨기고 타임라인 위에 마우스가 있을 때만 보인다. 올리거나 끄는 동안에는 카드 끝선에 안내선.
+ */
 .width-handle {
-  position: absolute; top: 0; bottom: 0; right: -8px; width: 16px; z-index: 1;
+  position: absolute; top: 0; bottom: 0; right: -24px; width: 16px; z-index: 1;
+  display: flex; flex-direction: column; justify-content: center;
   cursor: col-resize; touch-action: none;
 }
-.width-handle::before, .width-handle::after { content: ''; position: absolute; left: 7px; width: 2px; }
-.width-handle::before { top: 0; height: 24px; background: var(--muted); }
-.width-handle::after { top: 0; bottom: 0; background: var(--text); opacity: 0; transition: opacity 0.12s; }
-.width-handle:hover::after, .width-handle:active::after { opacity: 1; }
-.tl-frame > .pane-header { padding-right: 16px; }
+/* 막대: 보이는 영역의 세로 가운데에 붙어 다닌다 (sticky) */
+.width-handle::before {
+  content: ''; position: sticky; top: calc(50% - 16px); bottom: calc(50% - 16px); align-self: center;
+  width: 4px; height: 32px; border-radius: 2px; background: var(--muted);
+  opacity: 0; transition: opacity 0.12s, background 0.12s;
+}
+/* 안내선: 손잡이 왼쪽 8px = 카드 끝선 */
+.width-handle::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -9px; width: 2px;
+  background: var(--text); opacity: 0; transition: opacity 0.12s;
+}
+.timeline-pane:hover .width-handle::before { opacity: 1; }
+.width-handle:is(:hover, [data-dragging])::before { opacity: 1; background: var(--text); }
+.width-handle:is(:hover, [data-dragging])::after { opacity: 0.25; }
+@media (hover: none) { .width-handle::before { opacity: 1; } }
 .timeline {
   --line-x: 12px;   /* 선 왼쪽 위치 */
   --line-w: 3px;
@@ -194,7 +243,7 @@ input[type='checkbox'] { accent-color: var(--text); }
 .timeline.is-over::before { --line-x: 10px; --line-w: 7px; }
 .timeline .empty { padding: 14px 4px; }
 
-.timeline > .card { position: relative; }
+.timeline > .card { border-radius: 0; }
 /* 가지: 선 중심 → 카드 왼쪽 */
 .timeline > .card::before {
   content: ''; position: absolute; top: calc(var(--row-y) - 2px); height: 2px;
@@ -217,6 +266,7 @@ input[type='checkbox'] { accent-color: var(--text); }
 /* ── 카드 ───────────────────────────── */
 .card-list, .timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .card {
+  position: relative;
   border-radius: var(--radius);
   display: flex;
   flex-direction: column;
@@ -236,7 +286,6 @@ input[type='checkbox'] { accent-color: var(--text); }
 .card-list .card { flex-direction: row; align-items: center; }
 .card.is-dragging { opacity: 0.3; cursor: grabbing; }
 /* 손잡이 표시: 왼쪽 여백에 겹쳐 호버 때만 */
-.card { position: relative; }
 .grip { position: absolute; left: 4px; top: 16px; display: flex; font-size: 16px; color: var(--muted); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
 .card:hover .grip { opacity: 1; }
 .timeline > .card.is-chapter .grip { display: none; }
@@ -257,7 +306,7 @@ input[type='checkbox'] { accent-color: var(--text); }
 .timeline > .card.is-chapter:first-child { margin-top: 0; }
 .timeline > .card.is-chapter .card-title { font-size: 1.1rem; }
 /* 챕터 가지는 제목 앞까지 이어 구분선처럼 */
-.timeline > .card.is-chapter::before { height: 3px; top: calc(var(--row-y) - 2px); width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); }
+.timeline > .card.is-chapter::before { height: 3px; width: calc(40px - var(--line-x) - var(--line-w) / 2 + 16px); }
 .timeline > .card.is-chapter::after { --s: 17px; --c: calc(var(--row-y) - 0.5px); }
 
 /* ── 태그 ───────────────────────────── */
@@ -267,16 +316,14 @@ input[type='checkbox'] { accent-color: var(--text); }
   border: 1px solid var(--line);
   background: transparent; color: var(--text);
 }
-button.chip { padding: 0 7px; }
 /* 보관함·카드에서는 외곽선 없이 글자만 (선택된 필터는 채움으로 표시) */
 .pool .chip, .pool button.chip:hover:not(:disabled), .card .chip { border-color: transparent; }
 .pool .chip { padding: 0 4px; }
 .card .chip { padding: 0; }
-.card .card-tags { gap: 8px; }
 button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(--text); }
 .chip.is-active, button.chip.is-active:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
 .chip-x, .chip-x:hover:not(:disabled) { display: inline-flex; border: 0; background: none; padding: 0 0 0 2px; color: inherit; font-size: 10px; }
-.card-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.card-tags { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .tag-input {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
   padding: 6px 8px; border: 1px solid var(--line);
@@ -329,6 +376,7 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 @media (max-width: 720px) {
   .panes { grid-template-columns: 1fr; }
   .width-handle { display: none; }
+  .tl-frame { max-width: calc(var(--tl-w) + 40px); }
   .panes[data-pane='pool'] .timeline-col,
   .panes[data-pane='timeline'] .pool { display: none; }
   .pane-switch { display: flex; border-bottom: 1px solid var(--line); }

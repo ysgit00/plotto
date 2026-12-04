@@ -29,11 +29,13 @@ import { WidthHandle } from './WidthHandle';
 import { Icon } from './Icon';
 
 type Pane = 'pool' | 'timeline';
+const DEFAULT_CARD_WIDTH = 720;
 
 export function ProjectView({ project }: { project: Project }) {
   const s = useStore();
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
-  const [editing, setEditing] = useState<string | 'new' | 'new-chapter' | null>(null);
+  /** 편집 중인 카드 id, 또는 새로 만들 때 'new' / 'new-chapter' */
+  const [editing, setEditing] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
@@ -47,7 +49,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
   const [toast, showToast] = useToast();
-  const [cardWidth, setCardWidth] = useStoredNumber('plotto.cardWidth', 720);
+  const [cardWidth, setCardWidth] = useStoredNumber('plotto.cardWidth', DEFAULT_CARD_WIDTH);
   useUndoShortcuts(s.undo, s.redo);
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
@@ -96,17 +98,19 @@ export function ProjectView({ project }: { project: Project }) {
     };
   }, [draggingFromPool]);
 
-  const onDragCancel = () => {
+  const resetDrag = () => {
     setDraggingCardId(null);
     setDraggingFromPool(false);
     setGapIndex(null);
+  };
+
+  const onDragCancel = () => {
+    resetDrag();
     setPlacedFromPool(false);
   };
 
   const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
-    setDraggingCardId(null);
-    setDraggingFromPool(false);
-    setGapIndex(null);
+    resetDrag();
     setPlacedFromPool(String(active.id).startsWith(POOL_PREFIX) && (gapIndex !== null || (!!over && activatorEvent instanceof KeyboardEvent)));
     if (!over || !timeline) return;
     const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
@@ -129,7 +133,7 @@ export function ProjectView({ project }: { project: Project }) {
     setRenamingTimeline(true);
   };
 
-  const editingCard = editing && !editing.startsWith('new') ? project.cards[editing] : undefined;
+  const editingCard = editing ? project.cards[editing] : undefined;
   const draggingCard = draggingCardId ? project.cards[draggingCardId] : undefined;
 
   return (
@@ -207,7 +211,7 @@ export function ProjectView({ project }: { project: Project }) {
             <div className="pane timeline-pane" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
               {timeline && (
                 <div className="tl-frame">
-                  <WidthHandle width={cardWidth} min={360} max={1400} onChange={setCardWidth} />
+                  <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
                   <header className="pane-header">
                     <h2 className="tl-name">
                       <InlineEdit
@@ -223,14 +227,14 @@ export function ProjectView({ project }: { project: Project }) {
                         <Icon name="trash" />
                       </button>
                     )}
-                    <label className="small muted nowrap push-right">
-                      <input
-                        type="checkbox"
-                        checked={showDescription}
-                        onChange={(e) => setShowDescription(e.target.checked)}
-                      />{' '}
-                      상세 설명
-                    </label>
+                    <div className="segmented icons push-right" role="group" aria-label="카드 표시">
+                      <button type="button" aria-pressed={showDescription} aria-label="상세 설명 보이기" title="상세 설명 보이기" onClick={() => setShowDescription(true)}>
+                        <Icon name="detail" />
+                      </button>
+                      <button type="button" aria-pressed={!showDescription} aria-label="제목만" title="제목만" onClick={() => setShowDescription(false)}>
+                        <Icon name="compact" />
+                      </button>
+                    </div>
                   </header>
                   <TimelineView
                     showDescription={showDescription}

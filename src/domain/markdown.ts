@@ -5,6 +5,15 @@
  */
 
 export type Inline = { text: string; bold?: boolean; italic?: boolean; strike?: boolean };
+export type Style = { bold: boolean; italic: boolean; strike: boolean };
+
+/** 켜진 서식만 담은 Inline 조각 (꺼진 서식은 필드를 두지 않는다) */
+export const inlinePart = (text: string, s: Style): Inline => ({
+  text,
+  ...(s.bold && { bold: true }),
+  ...(s.italic && { italic: true }),
+  ...(s.strike && { strike: true }),
+});
 export type LineKind = 'text' | 'bullet' | 'ordered';
 export type Line = { kind: LineKind; parts: Inline[] };
 export type Block =
@@ -17,15 +26,11 @@ const ESCAPABLE = new Set(['\\', '*', '~', '-', '.', ')']);
 
 export function parseInline(src: string): Inline[] {
   const out: Inline[] = [];
-  const style = { bold: false, italic: false, strike: false };
+  const style: Style = { bold: false, italic: false, strike: false };
   let buf = '';
   const push = () => {
     if (!buf) return;
-    const part: Inline = { text: buf };
-    if (style.bold) part.bold = true;
-    if (style.italic) part.italic = true;
-    if (style.strike) part.strike = true;
-    out.push(part);
+    out.push(inlinePart(buf, style));
     buf = '';
   };
 
