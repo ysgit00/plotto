@@ -22,9 +22,13 @@ export function exportProjectFile(p: Project): string {
   return JSON.stringify(file, null, 2);
 }
 
+/** 파일 이름에 쓸 수 없는 문자를 _ 로, 비면 fallback */
+export function safeFileName(name: string, fallback: string): string {
+  return name.replace(/[\\/:*?"<>|]/g, '_').trim() || fallback;
+}
+
 export function backupFileName(p: Project): string {
-  const safe = p.name.replace(/[\\/:*?"<>|]/g, '_').trim() || 'project';
-  return `${safe}.plotto.json`;
+  return `${safeFileName(p.name, 'project')}.plotto.json`;
 }
 
 export class BackupError extends Error {}

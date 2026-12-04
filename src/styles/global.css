@@ -397,6 +397,8 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .export { margin: 0; padding: 12px; max-height: 50vh; overflow: auto; background: var(--soft); white-space: pre-wrap; font-size: 0.9rem; }
+.export-image img { display: block; width: 100%; height: auto; }
+.export-image p { margin: 0; }
 
 /* ── 모바일: 보관함 / 타임라인 탭 전환 ─── */
 @media (max-width: 720px) {
