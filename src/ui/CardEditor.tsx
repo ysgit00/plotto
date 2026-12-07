@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { CardUsage } from '../domain/project';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { TITLE_MAX, type CardUsage } from '../domain/project';
 import type { Card } from '../domain/types';
 import { ConfirmDialog, Modal } from './Modal';
 import { RichTextEditor } from './RichTextEditor';
@@ -11,7 +11,7 @@ type Props = {
   /** 새 카드일 때 기본 종류 */
   initialKind?: Card['kind'];
   usage: CardUsage[];
-  /** 프로젝트의 기존 태그 (자동완성) */
+  /** 추천할 기존 태그 */
   tagSuggestions: string[];
   onSave: (fields: Omit<Card, 'id'>) => void;
   onDelete: () => void;
@@ -24,6 +24,15 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
   const [isChapter, setIsChapter] = useState((card ? card.kind : initialKind) === 'chapter');
   const [tags, setTags] = useState(card?.tags ?? []);
   const [confirming, setConfirming] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  // 제목 칸은 내용만큼 늘어난다
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [title, confirming]);
 
   const save = () => {
     if (!title.trim()) return;
@@ -56,6 +65,16 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
     <Modal
       title={card ? (isChapter ? '챕터 편집' : '카드 편집') : isChapter ? '새 챕터' : '새 카드'}
       onClose={onClose}
+      headerExtra={
+        <div className="segmented small push-right" role="group" aria-label="카드 종류">
+          <button type="button" aria-pressed={!isChapter} onClick={() => setIsChapter(false)}>
+            카드
+          </button>
+          <button type="button" aria-pressed={isChapter} onClick={() => setIsChapter(true)}>
+            챕터
+          </button>
+        </div>
+      }
       footer={
         <>
           {card && (
@@ -72,34 +91,20 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
         </>
       }
     >
-      <label className="field">
-        <span>제목</span>
-        <input
-          autoFocus
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={isChapter ? '예: 1막 — 발단' : '한 줄 요약'}
-        />
-      </label>
-      <div className="field">
-        <span>종류</span>
-        <div className="segmented" role="group" aria-label="카드 종류">
-          <button type="button" aria-pressed={!isChapter} onClick={() => setIsChapter(false)}>
-            카드
-          </button>
-          <button type="button" aria-pressed={isChapter} onClick={() => setIsChapter(true)}>
-            챕터
-          </button>
-        </div>
-      </div>
-      <div className="field">
-        <span>태그</span>
-        <TagInput value={tags} suggestions={tagSuggestions} onChange={setTags} />
-      </div>
-      <div className="field">
-        <span>상세 설명</span>
-        <RichTextEditor value={description} onChange={setDescription} placeholder="자세한 내용" />
-      </div>
+      <textarea
+        ref={titleRef}
+        data-autofocus
+        rows={1}
+        className="title-input"
+        aria-label="제목"
+        value={title}
+        maxLength={TITLE_MAX}
+        onChange={(e) => setTitle(e.target.value.replace(/\s*\n\s*/g, ' '))} // 줄바꿈은 공백으로
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+        placeholder={isChapter ? '챕터 제목 (예: 1막 — 발단)' : '제목'}
+      />
+      <TagInput value={tags} suggestions={tagSuggestions} onChange={setTags} />
+      <RichTextEditor value={description} onChange={setDescription} label="상세 설명" placeholder="상세 설명" />
     </Modal>
   );
 }

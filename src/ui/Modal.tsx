@@ -6,20 +6,25 @@ type ModalProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** 머리의 닫기 버튼 왼쪽 */
+  headerExtra?: ReactNode;
 };
 
-/** 네이티브 <dialog> 래퍼. 열고 싶을 때 렌더링하고, 닫으려면 언마운트한다. */
-export function Modal({ title, onClose, children, footer }: ModalProps) {
+/** <dialog> 래퍼: 렌더링하면 열리고, 언마운트하면 닫힌다 */
+export function Modal({ title, onClose, children, footer, headerExtra }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
+  // showModal 은 첫 버튼(닫기)에 초점을 주므로 data-autofocus 칸으로 옮긴다
   useEffect(() => {
     ref.current?.showModal();
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
 
   return (
-    <dialog ref={ref} className="modal" onClose={onClose} onCancel={onClose}>
+    <dialog ref={ref} className="modal" onClose={onClose}>
       <header className="modal-header">
         <h2>{title}</h2>
+        {headerExtra}
         <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>
           <Icon name="close" />
         </button>

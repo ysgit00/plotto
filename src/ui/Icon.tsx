@@ -1,4 +1,4 @@
-/** 16×16 선 아이콘. 색은 currentColor, 크기는 1em 기준. */
+/** 16×16 선 아이콘 (currentColor, 1em) */
 const PATHS = {
   back: 'M10 3l-5 5 5 5',
   undo: 'M5.5 3.5l-3 3 3 3M2.5 6.5h7a3.5 3.5 0 0 1 0 7h-3',
@@ -10,9 +10,6 @@ const PATHS = {
   download: 'M8 2.5v8M4.5 7l3.5 3.5L11.5 7M2.5 13.5h11',
   settings: 'M2 4.5h12M2 11.5h12M10.5 2.5v4M5.5 9.5v4',
   search: 'M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M10.3 10.3l3.2 3.2',
-  // 카드 표시: 키 큰 카드 2장(상세) / 납작한 카드 3장(제목만)
-  detail: 'M2.5 2.5h11v4.5h-11zM2.5 9h11v4.5h-11z',
-  compact: 'M2.5 2.5h11v2.5h-11zM2.5 6.75h11v2.5h-11zM2.5 11h11v2.5h-11z',
 } as const;
 
 type IconName = keyof typeof PATHS | 'grip';

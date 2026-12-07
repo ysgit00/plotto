@@ -1,6 +1,6 @@
 import type { Card, Project } from './types';
 
-/** 앞의 # 와 공백을 정리. 빈 문자열이면 무시 대상 */
+/** 앞의 # 와 공백 정리 (빈 문자열이면 무시) */
 export const normalizeTag = (raw: string) => raw.trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ');
 
 export function tagCounts(p: Project): Map<string, number> {
@@ -9,13 +9,13 @@ export function tagCounts(p: Project): Map<string, number> {
   return count;
 }
 
-/** 프로젝트의 모든 태그 (사용 빈도 내림차순, 같으면 이름순) */
+/** 모든 태그 (많이 쓴 순, 같으면 이름순) */
 export function allTags(p: Project): string[] {
   const count = tagCounts(p);
   return [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || a.localeCompare(b));
 }
 
-/** 모든 카드의 태그를 바꾼다. 이미 있는 이름으로 바꾸면 합쳐진다. */
+/** 이미 있는 이름으로 바꾸면 합쳐진다 */
 export function renameTag(p: Project, from: string, to: string): Project {
   const name = normalizeTag(to);
   if (!name || name === from) return p;
@@ -26,7 +26,7 @@ export function deleteTag(p: Project, tag: string): Project {
   return mapTags(p, tag, (tags) => tags.filter((t) => t !== tag));
 }
 
-/** tag 를 가진 카드만 고친다 (나머지 카드는 같은 객체 유지) */
+/** tag 가 있는 카드만 새 객체로 */
 function mapTags(p: Project, tag: string, fn: (tags: string[]) => string[]): Project {
   const cards: Record<string, Card> = {};
   for (const c of Object.values(p.cards)) {

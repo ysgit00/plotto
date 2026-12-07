@@ -12,7 +12,7 @@ export function useToast() {
   return [msg, show] as const;
 }
 
-/** Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y. 입력 중이거나 창(dialog)이 열려 있으면 브라우저 기본 동작에 맡긴다 */
+/** Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y. 입력 중이거나 창이 열려 있으면 무시 */
 export function useUndoShortcuts(undo: () => void, redo: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,7 +33,7 @@ export function useUndoShortcuts(undo: () => void, redo: () => void) {
   }, [undo, redo]);
 }
 
-/** 기기별 화면 설정(프로젝트 데이터 아님) — localStorage 에 숫자 하나 */
+/** 기기별 화면 설정 숫자 (localStorage) */
 export function useStoredNumber(key: string, initial: number) {
   const [value, setValue] = useState(() => Number(localStorage.getItem(key)) || initial);
   useEffect(() => localStorage.setItem(key, String(value)), [key, value]);

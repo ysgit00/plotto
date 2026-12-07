@@ -8,23 +8,28 @@ import { captureTimeline } from './timelineImage';
 
 type Props = { project: Project; timelineId: string; onClose: () => void };
 type Format = ExportOptions['format'] | 'image';
+const FORMATS: [Format, string][] = [
+  ['markdown', 'Markdown'],
+  ['text', '텍스트'],
+  ['image', '이미지'],
+];
 type Image = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; blob: Blob; url: string };
 
 export function ExportView({ project, timelineId, onClose }: Props) {
   const [format, setFormat] = useState<Format>('markdown');
   const [opts, setOpts] = useState<Omit<ExportOptions, 'format'>>({ withDescription: true, numbered: true });
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<'idle' | 'done' | 'failed'>('idle');
   const [image, setImage] = useState<Image>({ status: 'loading' });
   const text = format === 'image' ? '' : exportTimeline(project, timelineId, { ...opts, format });
   const timelineName = project.timelines.find((t) => t.id === timelineId)?.name ?? '';
 
   useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1500);
+    if (copy !== 'done') return;
+    const t = setTimeout(() => setCopy('idle'), 1500);
     return () => clearTimeout(t);
-  }, [copied]);
+  }, [copy]);
 
-  // 이미지: 고를 때마다 지금 화면의 타임라인을 새로 찍는다
+  // 이미지는 고를 때마다 새로 찍는다
   useEffect(() => {
     if (format !== 'image') return;
     let cancelled = false;
@@ -46,19 +51,30 @@ export function ExportView({ project, timelineId, onClose }: Props) {
     };
   }, [format]);
 
-  const copy = async () => {
-    if (format === 'image') {
-      if (image.status !== 'ready') return;
-      await navigator.clipboard.write([new ClipboardItem({ [image.blob.type]: image.blob })]);
-    } else {
-      await navigator.clipboard.writeText(text);
+  const copyOut = async () => {
+    try {
+      if (format === 'image') {
+        if (image.status !== 'ready') return;
+        await navigator.clipboard.write([new ClipboardItem({ [image.blob.type]: image.blob })]);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
+      setCopy('done');
+    } catch {
+      setCopy('failed');
     }
-    setCopied(true);
   };
 
   const save = () => {
     if (image.status !== 'ready') return;
     downloadBlob(image.blob, `${safeFileName(project.name, 'project')}-${safeFileName(timelineName, 'timeline')}.png`);
+  };
+
+  const pick = (next: Format) => {
+    if (next === format) return;
+    if (next === 'image') setImage({ status: 'loading' });
+    setFormat(next);
+    setCopy('idle');
   };
 
   const imageReady = format !== 'image' || image.status === 'ready';
@@ -74,42 +90,43 @@ export function ExportView({ project, timelineId, onClose }: Props) {
               PNG 저장
             </button>
           )}
-          <button type="button" className="primary" onClick={copy} disabled={!imageReady}>
-            {copied ? '복사됨' : '복사'}
+          <button type="button" className="primary" onClick={copyOut} disabled={!imageReady}>
+            {copy === 'done' ? '복사됨' : '복사'}
           </button>
         </>
       }
     >
       <div className="row wrap">
-        <select
-          value={format}
-          onChange={(e) => {
-            const next = e.target.value as Format;
-            if (next === 'image') setImage({ status: 'loading' });
-            setFormat(next);
-          }}
-        >
-          <option value="markdown">Markdown</option>
-          <option value="text">일반 텍스트</option>
-          <option value="image">이미지 (PNG)</option>
-        </select>
+        <div className="segmented" role="group" aria-label="출력 형식">
+          {FORMATS.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={format === value} onClick={() => pick(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
         {format !== 'image' && (
-          <>
-            <label className="check">
+          <div className="row export-options push-right">
+            <label className="switch">
+              상세 설명
               <input
                 type="checkbox"
+                role="switch"
                 checked={opts.withDescription}
                 onChange={(e) => setOpts({ ...opts, withDescription: e.target.checked })}
               />
-              상세 설명
             </label>
-            <label className="check">
-              <input type="checkbox" checked={opts.numbered} onChange={(e) => setOpts({ ...opts, numbered: e.target.checked })} />
+            <label className="switch">
               번호
+              <input type="checkbox" role="switch" checked={opts.numbered} onChange={(e) => setOpts({ ...opts, numbered: e.target.checked })} />
             </label>
-          </>
+          </div>
         )}
       </div>
+      {copy === 'failed' && (
+        <p className="notice error">
+          {format === 'image' ? '이 브라우저에서는 이미지를 복사하지 못했습니다. PNG 저장을 이용하세요.' : '복사하지 못했습니다. 아래 내용을 직접 선택해 복사하세요.'}
+        </p>
+      )}
       {format === 'image' ? (
         <div className="export export-image">
           {image.status === 'ready' && <img src={image.url} alt={`${timelineName} 타임라인 이미지`} />}

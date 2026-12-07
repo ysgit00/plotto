@@ -9,7 +9,7 @@ type Props = {
   onChange: (width: number) => void;
 };
 
-/** 가운데 정렬된 영역의 오른쪽 끝을 끌어 너비 조절. 양쪽이 같이 늘어나므로 이동량의 2배를 적용해 끝선이 포인터를 따라간다 */
+/** 가운데 정렬 영역의 오른쪽 끝을 끌어 너비 조절 (양쪽으로 늘어나므로 이동량 ×2) */
 export function WidthHandle({ width, min, max, defaultWidth, onChange }: Props) {
   const [dragging, setDragging] = useState(false);
 
@@ -18,8 +18,7 @@ export function WidthHandle({ width, min, max, defaultWidth, onChange }: Props) 
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
     setDragging(true);
-    // 화면이 좁으면 실제로 보이는 폭 이상으로 늘리지 않는다
-    // (pane 안쪽 여백 32 + 손잡이 자리 16 + 선 영역 40, global.css 의 .tl-frame max-width 와 맞춤)
+    // 보이는 폭까지만: 88 = pane 여백 32 + 손잡이 16 + 선 영역 40 (.tl-frame 과 맞춤)
     const limit = Math.max(min, Math.min(max, (el.parentElement?.parentElement?.clientWidth ?? max) - 88));
     const startX = e.clientX;
     const startW = Math.min(width, limit);

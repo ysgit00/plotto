@@ -24,9 +24,9 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [unplacedOnly, setUnplacedOnly] = useState(false);
-  // 필터 태그가 모든 카드에서 사라지면 자동 해제
+  // 필터 태그가 사라지면 자동 해제
   const active = filter && tags.includes(filter) ? filter : null;
-  // 범위(전체/미배치)는 탭, 검색·태그는 그 안에서 거르기
+  // 범위(전체/미배치) 안에서 검색·태그로 거르기
   const scope = unplacedOnly ? cards.filter((c) => !usage.get(c.id)) : cards;
   const shown = scope.filter((c) => (!active || c.tags?.includes(active)) && cardMatches(c, query));
   const filtering = shown.length !== scope.length;

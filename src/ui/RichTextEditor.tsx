@@ -2,9 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { inlinePart, parseLines, serializeLines, type Inline, type Line, type LineKind, type Style } from '../domain/markdown';
 
 /**
- * 서식이 바로 보이는 설명 편집기.
- * contentEditable + 브라우저 내장 서식 명령(execCommand)을 쓰고, 값은 Markdown 문자열로 주고받는다.
- * execCommand 는 deprecated 표시가 있지만 대체 API 가 없고 모든 주요 브라우저가 지원한다.
+ * 서식이 바로 보이는 설명 편집기 (contentEditable + execCommand, 값은 Markdown).
+ * execCommand 는 deprecated 지만 대체 API 가 없고 주요 브라우저가 모두 지원한다.
  */
 
 type Command = 'bold' | 'italic' | 'strikeThrough' | 'insertUnorderedList' | 'insertOrderedList';
@@ -25,15 +24,15 @@ const SHORTCUTS: Record<string, Command> = {
   'shift+Digit7': 'insertOrderedList',
 };
 
-type Props = { value: string; onChange: (markdown: string) => void; placeholder?: string };
+type Props = { value: string; onChange: (markdown: string) => void; label: string; placeholder?: string };
 
-export function RichTextEditor({ value, onChange, placeholder }: Props) {
+export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Partial<Record<Command, boolean>>>({});
   const [empty, setEmpty] = useState(!value);
   const initialValue = useRef(value);
 
-  // 처음 한 번만 Markdown → DOM. 이후 DOM 이 원본이고 입력마다 Markdown 으로 내보낸다.
+  // 처음 한 번만 Markdown → DOM. 이후엔 DOM 이 원본
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -89,7 +88,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
             type="button"
             title={t.title}
             className={`tool-${t.cmd} ${active[t.cmd] ? 'is-active' : ''}`}
-            onMouseDown={(e) => e.preventDefault()} // 편집기의 선택 영역 유지
+            onMouseDown={(e) => e.preventDefault()} // 선택 영역 유지
             onClick={() => run(t.cmd)}
           >
             {t.label}
@@ -103,12 +102,13 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
         suppressContentEditableWarning
         role="textbox"
         aria-multiline
+        aria-label={label}
         data-empty={empty}
         data-placeholder={placeholder}
         onInput={emit}
         onKeyDown={onKeyDown}
         onPaste={(e) => {
-          // 외부 서식은 버리고 텍스트만
+          // 텍스트만
           e.preventDefault();
           document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
         }}
@@ -117,7 +117,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
   );
 }
 
-/** 줄 맨 앞에서 "- " / "* " → 불릿, "1. " → 번호 목록. 바꿨으면 true */
+/** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록. 바꿨으면 true */
 function autoFormat(root: HTMLElement): boolean {
   const sel = document.getSelection();
   if (!sel?.isCollapsed || !sel.anchorNode || !root.contains(sel.anchorNode)) return false;
@@ -125,7 +125,7 @@ function autoFormat(root: HTMLElement): boolean {
   const li = anchor?.closest('li');
   if (li && root.contains(li)) return false;
 
-  // 커서를 감싼 가장 안쪽 줄(div/p). 없으면 편집기 자체
+  // 커서를 감싼 가장 안쪽 줄 (없으면 편집기)
   let block: Node = sel.anchorNode;
   while (block !== root && !(block instanceof HTMLElement && BLOCK_TAGS.has(block.tagName)) && block.parentNode) {
     block = block.parentNode;
@@ -195,7 +195,7 @@ function linesToDom(lines: Line[]): DocumentFragment {
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE']);
 
-/** 편집기 DOM → 줄 목록. 브라우저마다 다른 마크업(b/strong, div/br 등)을 흡수한다. */
+/** 편집기 DOM → 줄 목록 (브라우저마다 다른 마크업 흡수) */
 function domToLines(root: HTMLElement): Line[] {
   const lines: Line[] = [];
   let cur: Line = { kind: 'text', parts: [] };

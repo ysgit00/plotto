@@ -7,7 +7,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
   a.href = url;
   a.download = fileName;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000); // 바로 지우면 Safari 에서 끊길 수 있다
 }
 
 export function downloadProject(p: Project) {

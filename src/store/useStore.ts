@@ -10,13 +10,13 @@ const HISTORY_LIMIT = 50;
 type State = {
   projects: Record<string, Project>;
   currentProjectId: string | null;
-  /** 현재 프로젝트의 되돌리기 기록 (메모리 전용, 저장 안 함) */
+  /** 되돌리기 기록 (저장 안 함) */
   past: Project[];
   future: Project[];
 };
 
 type Actions = {
-  createProject: (name: string) => void;
+  createProject: (name: string, summary?: string) => void;
   importProject: (project: Project) => void;
   openProject: (id: string | null) => void;
   deleteProject: (id: string) => void;
@@ -43,7 +43,7 @@ type Actions = {
 export const useStore = create<State & Actions>()(
   persist(
     (set, get) => {
-      /** 현재 프로젝트에 domain 함수를 적용하고 version·updatedAt 을 올린다 */
+      /** 현재 프로젝트에 domain 함수 적용 + version·updatedAt 갱신 */
       const edit = (fn: (p: Project) => Project) =>
         set((s) => {
           const cur = s.currentProjectId ? s.projects[s.currentProjectId] : undefined;
@@ -57,7 +57,7 @@ export const useStore = create<State & Actions>()(
           };
         });
 
-      /** 기록에서 꺼낸 스냅샷으로 교체. version 은 계속 증가시켜 v2 동기화 때 충돌 판단이 꼬이지 않게 한다 */
+      /** 기록의 스냅샷으로 교체. 되돌려도 version 은 계속 올린다 */
       const travel = (from: 'past' | 'future') =>
         set((s) => {
           const cur = s.currentProjectId ? s.projects[s.currentProjectId] : undefined;
@@ -77,9 +77,9 @@ export const useStore = create<State & Actions>()(
         currentProjectId: null,
         ...fresh,
 
-        createProject: (name) =>
+        createProject: (name, summary) =>
           set((s) => {
-            const p = P.createProject(name);
+            const p = P.createProject(name, summary);
             return { projects: { ...s.projects, [p.id]: p }, currentProjectId: p.id, ...fresh };
           }),
         importProject: (p) => set((s) => ({ projects: { ...s.projects, [p.id]: p } })),

@@ -5,6 +5,7 @@ import { downloadProject } from './download';
 import { ConfirmDialog } from './Modal';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { NewProjectDialog } from './NewProjectDialog';
 
 export function ProjectList() {
   const projects = useStore((s) => s.projects);
@@ -12,7 +13,7 @@ export function ProjectList() {
   const openProject = useStore((s) => s.openProject);
   const deleteProject = useStore((s) => s.deleteProject);
   const importProject = useStore((s) => s.importProject);
-  const [name, setName] = useState('');
+  const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,13 +30,6 @@ export function ProjectList() {
 
   const list = Object.values(projects).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    createProject(name.trim());
-    setName('');
-  };
-
   return (
     <>
       <header className="topbar">
@@ -45,6 +39,9 @@ export function ProjectList() {
         <button type="button" onClick={() => fileRef.current?.click()}>
           가져오기
         </button>
+        <button type="button" className="primary" onClick={() => setCreating(true)}>
+          + 새 프로젝트
+        </button>
         <input
           ref={fileRef}
           type="file"
@@ -52,22 +49,20 @@ export function ProjectList() {
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
-            e.target.value = ''; // 같은 파일을 다시 골라도 onChange 가 오도록
+            e.target.value = ''; // 같은 파일도 다시 고를 수 있게
             if (file) onImport(file);
           }}
         />
       </header>
       <main className="project-list">
       {notice && <p className={notice.error ? 'notice error' : 'notice'}>{notice.text}</p>}
-      <form className="row" onSubmit={submit}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="새 프로젝트 이름" />
-        <button type="submit" className="primary">
-          만들기
-        </button>
-      </form>
-
       {list.length === 0 ? (
-        <p className="muted">프로젝트가 없습니다. 새로 만들어 보세요.</p>
+        <div className="empty">
+          <p className="muted">프로젝트가 없습니다.</p>
+          <button type="button" className="primary" onClick={() => setCreating(true)}>
+            + 새 프로젝트
+          </button>
+        </div>
       ) : (
         <ul>
           {list.map((p) => (
@@ -90,6 +85,16 @@ export function ProjectList() {
             </li>
           ))}
         </ul>
+      )}
+
+      {creating && (
+        <NewProjectDialog
+          onClose={() => setCreating(false)}
+          onCreate={(name, summary) => {
+            createProject(name, summary);
+            setCreating(false);
+          }}
+        />
       )}
 
       {deletingId && (

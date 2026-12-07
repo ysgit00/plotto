@@ -4,17 +4,17 @@ import { Icon } from './Icon';
 type Props = {
   value: string;
   onSave: (value: string) => void;
-  /** 바깥에서 편집 모드를 켜고 싶을 때(예: 새 타임라인 생성 직후) */
+  /** 바깥에서 편집 모드 제어 (예: 새 타임라인 직후) */
   editing?: boolean;
   onEditingChange?: (editing: boolean) => void;
   className?: string;
   label: string;
-  /** 비어 있을 때 보일 안내 (값을 비워 저장하는 것도 허용된다) */
+  /** 비었을 때 안내. 있으면 빈 값 저장도 허용 */
   placeholder?: string;
   maxLength?: number;
 };
 
-/** 텍스트를 그 자리에서 고치는 입력. ✎ 또는 더블클릭으로 편집, Enter/포커스 이동=저장, Esc=취소 */
+/** 그 자리에서 고치는 입력: ✎·더블클릭=편집, Enter·포커스 이동=저장, Esc=취소 */
 export function InlineEdit({ value, onSave, editing: editingProp, onEditingChange, className, label, placeholder, maxLength }: Props) {
   const [editingState, setEditingState] = useState(false);
   const editing = editingProp ?? editingState;

@@ -34,14 +34,14 @@ const DEFAULT_CARD_WIDTH = 720;
 export function ProjectView({ project }: { project: Project }) {
   const s = useStore();
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
-  /** 편집 중인 카드 id, 또는 새로 만들 때 'new' / 'new-chapter' */
+  /** 카드 id, 또는 'new' / 'new-chapter' */
   const [editing, setEditing] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
   const [hoverCardId, setHoverCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
-  // 보관함 카드를 타임라인에 놓으면 원래 자리(보관함)로 돌아가는 애니메이션을 끈다
+  // 보관함 카드를 놓았을 땐 보관함으로 돌아가는 애니메이션을 끈다
   const [placedFromPool, setPlacedFromPool] = useState(false);
   const [gapIndex, setGapIndex] = useState<number | null>(null);
   const [draggingFromPool, setDraggingFromPool] = useState(false);
@@ -59,12 +59,12 @@ export function ProjectView({ project }: { project: Project }) {
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    // 모바일: 길게 눌러야 드래그 시작 → 일반 스와이프는 스크롤
+    // 모바일: 길게 눌러야 드래그 (스와이프는 스크롤)
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  /** 배치 + 중복이면 알림 */
+  /** 배치, 중복이면 알림 */
   const place = (cardId: string, index?: number) => {
     const existing = timeline.items.findIndex((i) => i.cardId === cardId);
     s.placeCard(timeline.id, cardId, index);
@@ -76,7 +76,7 @@ export function ProjectView({ project }: { project: Project }) {
     setDraggingFromPool(String(e.active.id).startsWith(POOL_PREFIX));
   };
 
-  // 보관함 카드를 끄는 동안 실제 포인터 위치로 들어갈 자리를 계산 (스크롤 시에도 갱신)
+  // 보관함 카드를 끄는 동안 포인터 위치로 들어갈 자리 계산 (스크롤에도 갱신)
   useEffect(() => {
     if (!draggingFromPool) return;
     let last: { x: number; y: number } | null = null;
@@ -115,7 +115,7 @@ export function ProjectView({ project }: { project: Project }) {
     const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
 
     if (String(active.id).startsWith(POOL_PREFIX)) {
-      // 포인터 드래그는 타임라인 영역 안에서 놓았을 때만 배치. 키보드 드래그는 over 기준
+      // 포인터는 타임라인 안에서 놓을 때만, 키보드는 over 기준
       if (gapIndex === null && !(activatorEvent instanceof KeyboardEvent)) return;
       place(active.data.current?.cardId as string, gapIndex ?? (overIndex === -1 ? undefined : overIndex));
       return;
@@ -160,8 +160,8 @@ export function ProjectView({ project }: { project: Project }) {
         <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!s.future.length}>
           <Icon name="redo" />
         </button>
-        <button type="button" onClick={() => downloadProject(project)} title="백업 파일 내려받기">
-          백업
+        <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(project)}>
+          <Icon name="download" />
         </button>
         <button type="button" className="primary" onClick={() => setExporting(true)}>
           출력
@@ -169,10 +169,10 @@ export function ProjectView({ project }: { project: Project }) {
       </header>
 
       <nav className="pane-switch">
-        <button type="button" className={pane === 'pool' ? 'is-active' : ''} onClick={() => setPane('pool')}>
+        <button type="button" className={pane === 'pool' ? 'tab is-active' : 'tab'} onClick={() => setPane('pool')}>
           보관함 ({cards.length})
         </button>
-        <button type="button" className={pane === 'timeline' ? 'is-active' : ''} onClick={() => setPane('timeline')}>
+        <button type="button" className={pane === 'timeline' ? 'tab is-active' : 'tab'} onClick={() => setPane('timeline')}>
           타임라인 ({timeline.items.length})
         </button>
       </nav>
@@ -235,20 +235,15 @@ export function ProjectView({ project }: { project: Project }) {
                       <Icon name="trash" />
                     </button>
                   )}
-                  <div className="segmented icons push-right" role="group" aria-label="카드 표시">
-                    <button type="button" aria-pressed={showDescription} aria-label="상세 설명 보이기" title="상세 설명 보이기" onClick={() => setShowDescription(true)}>
-                      <Icon name="detail" />
-                    </button>
-                    <button type="button" aria-pressed={!showDescription} aria-label="제목만" title="제목만" onClick={() => setShowDescription(false)}>
-                      <Icon name="compact" />
-                    </button>
-                  </div>
+                  <label className="switch push-right">
+                    상세 설명
+                    <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
+                  </label>
                 </header>
                 <TimelineView
                   showDescription={showDescription}
                   timeline={timeline}
                   cards={project.cards}
-                  counts={counts}
                   highlightCardId={hoverCardId}
                   gapIndex={gapIndex}
                   onHover={setHoverCardId}
@@ -322,7 +317,7 @@ export function ProjectView({ project }: { project: Project }) {
   );
 }
 
-/** 포인터가 타임라인 영역 안이면 카드 중심선 기준으로 들어갈 자리, 밖이면 null (transform 영향 없는 offsetTop 사용) */
+/** 포인터 위치에 들어갈 자리 (카드 중심선 기준, 밖이면 null). transform 무관하게 offsetTop 사용 */
 function gapIndexAt(x: number, y: number): number | null {
   const pane = document.querySelector<HTMLElement>('.timeline-pane');
   const list = pane?.querySelector<HTMLElement>('.timeline');

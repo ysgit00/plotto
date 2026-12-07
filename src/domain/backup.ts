@@ -22,7 +22,7 @@ export function exportProjectFile(p: Project): string {
   return JSON.stringify(file, null, 2);
 }
 
-/** 파일 이름에 쓸 수 없는 문자를 _ 로, 비면 fallback */
+/** 파일 이름에 못 쓰는 문자는 _ 로, 비면 fallback */
 export function safeFileName(name: string, fallback: string): string {
   return name.replace(/[\\/:*?"<>|]/g, '_').trim() || fallback;
 }
@@ -33,10 +33,7 @@ export function backupFileName(p: Project): string {
 
 export class BackupError extends Error {}
 
-/**
- * 백업 파일을 검증해 새 프로젝트로 만든다.
- * 기존 프로젝트를 덮어쓰지 않도록 프로젝트 id 는 항상 새로 발급한다.
- */
+/** 백업 파일을 검증해 새 프로젝트로 (id 는 새로 발급해 덮어쓰지 않는다) */
 export function importProjectFile(text: string): Project {
   let data: unknown;
   try {

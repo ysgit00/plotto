@@ -5,15 +5,15 @@ const newId = () => crypto.randomUUID();
 
 export const newTimeline = (name = '타임라인 1'): Timeline => ({ id: newId(), name, items: [] });
 
-export function createProject(name: string): Project {
-  return {
+export function createProject(name: string, summary = ''): Project {
+  return setProjectSummary({
     id: newId(),
     name,
     version: 0,
     updatedAt: new Date().toISOString(),
     cards: {},
     timelines: [newTimeline()],
-  };
+  }, summary);
 }
 
 export function renameProject(p: Project, name: string): Project {
@@ -21,8 +21,9 @@ export function renameProject(p: Project, name: string): Project {
 }
 
 export const SUMMARY_MAX = 80;
+export const TITLE_MAX = 100;
 
-/** 한 줄 설명. 공백뿐이면 지운다 */
+/** 공백뿐이면 지운다 */
 export function setProjectSummary(p: Project, summary: string): Project {
   const { summary: _old, ...rest } = p;
   const next = summary.replace(/\s+/g, ' ').trim().slice(0, SUMMARY_MAX);
@@ -42,7 +43,7 @@ export function updateCard(p: Project, cardId: string, patch: Partial<Omit<Card,
   return { ...p, cards: { ...p.cards, [cardId]: { ...card, ...patch } } };
 }
 
-/** 카드와, 모든 타임라인에서의 배치를 함께 제거 */
+/** 모든 타임라인의 배치도 함께 제거 */
 export function deleteCard(p: Project, cardId: string): Project {
   const { [cardId]: _removed, ...cards } = p.cards;
   return {
@@ -54,7 +55,7 @@ export function deleteCard(p: Project, cardId: string): Project {
 
 export type CardUsage = { timelineId: string; timelineName: string; count: number };
 
-/** 카드가 쓰인 타임라인과 배치 개수 (삭제 경고용) */
+/** 타임라인별 배치 개수 (삭제 경고용) */
 export function cardUsage(p: Project, cardId: string): CardUsage[] {
   return p.timelines
     .map((t) => ({
@@ -75,13 +76,13 @@ export function renameTimeline(p: Project, timelineId: string, name: string): Pr
   return mapTimeline(p, timelineId, (t) => ({ ...t, name }));
 }
 
-/** 프로젝트에는 타임라인이 항상 하나 이상 있다: 마지막 하나는 지우지 않는다 */
+/** 마지막 타임라인은 지우지 않는다 */
 export function deleteTimeline(p: Project, timelineId: string): Project {
   if (p.timelines.length < 2) return p;
   return { ...p, timelines: p.timelines.filter((t) => t.id !== timelineId) };
 }
 
-/** index 위치에 카드를 배치. index 가 범위를 벗어나면 끝에 추가 */
+/** index 가 범위 밖이면 끝에 추가 */
 export function placeCard(p: Project, timelineId: string, cardId: string, index?: number): Project {
   if (!p.cards[cardId]) return p;
   return mapTimeline(p, timelineId, (t) => {
@@ -116,7 +117,7 @@ function mapTimeline(p: Project, timelineId: string, fn: (t: Timeline) => Timeli
   return { ...p, timelines: p.timelines.map((t) => (t.id === timelineId ? fn(t) : t)) };
 }
 
-/** 보관함 검색: 제목·상세 설명(서식 제외)·태그에서 대소문자 무시, 공백으로 나눈 단어가 모두 들어 있으면 일치 */
+/** 공백으로 나눈 단어가 제목·설명·#태그에 모두 있으면 일치 (대소문자 무시) */
 export function cardMatches(card: Card, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;

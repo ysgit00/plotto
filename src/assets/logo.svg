@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -131 2416 754" fill="currentColor" role="img" aria-label="plotto">
   <title>plotto</title>
-  <!-- 단독 표시(README 등)용 색. 앱에서는 Logo 컴포넌트가 이 블록을 빼고 글자색을 따른다 -->
+  <!-- README 등 단독 표시용 색 (앱에서는 빼고 글자색을 따름) -->
   <style>svg { color: #0a0a0a } @media (prefers-color-scheme: dark) { svg { color: #fff } }</style>
   <rect x="0" y="14" width="121" height="609"/>
   <path fill-rule="evenodd" d="M0 246a246 246 0 1 0 492 0a246 246 0 1 0 -492 0M121 246a125 125 0 1 0 250 0a125 125 0 1 0 -250 0"/>

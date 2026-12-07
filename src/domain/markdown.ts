@@ -1,13 +1,12 @@
 /**
  * 미니 Markdown: **굵게**, *이탤릭*, ~~취소선~~, "- " 불릿, "1. " 번호 목록.
- * 서식 기호는 켜고 끄는 토글로 읽는다 → 중첩(***굵게+이탤릭***)도 처리된다.
- * HTML 을 만들지 않고 구조만 돌려주므로 렌더링 측에서 XSS 걱정이 없다.
+ * 서식 기호는 토글로 읽어 중첩도 처리. HTML 대신 구조만 돌려줘 XSS 걱정이 없다.
  */
 
 export type Inline = { text: string; bold?: boolean; italic?: boolean; strike?: boolean };
 export type Style = { bold: boolean; italic: boolean; strike: boolean };
 
-/** 켜진 서식만 담은 Inline 조각 (꺼진 서식은 필드를 두지 않는다) */
+/** 켜진 서식만 필드로 둔 조각 */
 export const inlinePart = (text: string, s: Style): Inline => ({
   text,
   ...(s.bold && { bold: true }),
@@ -95,7 +94,7 @@ function serializeInline(parts: Inline[]): string {
   let out = '';
   const cur = { bold: false, italic: false, strike: false };
   const toggleTo = (b: boolean, i: boolean, s: boolean) => {
-    // 항상 ** → * → ~~ 순서로 내보내야 parseInline 이 같은 순서로 읽는다
+    // parseInline 과 같은 순서(** → * → ~~)로
     if (cur.bold !== b) out += '**';
     if (cur.italic !== i) out += '*';
     if (cur.strike !== s) out += '~~';
@@ -118,7 +117,7 @@ export function serializeLines(lines: Line[]): string {
       const body = serializeInline(parts);
       if (kind === 'bullet') return `- ${body}`;
       if (kind === 'ordered') return `${n}. ${body}`;
-      // 일반 줄이 목록 기호로 시작하면 목록으로 읽히지 않게 이스케이프
+      // 목록 기호로 시작하는 일반 줄은 이스케이프
       if (BULLET.test(body)) return body.replace(/^(\s*)-/, '$1\\-');
       if (ORDERED.test(body)) return body.replace(/^(\s*\d+)([.)])/, '$1\\$2');
       return body;
@@ -127,7 +126,7 @@ export function serializeLines(lines: Line[]): string {
     .replace(/\n+$/, '');
 }
 
-/** 서식 기호를 걷어낸 일반 텍스트 (불릿은 "•", 번호 목록은 번호 유지) */
+/** 서식 기호를 뺀 텍스트 (불릿은 "•") */
 export function toPlainText(src: string): string {
   let n = 0;
   return parseLines(src)

@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 
 type Listeners = ReturnType<typeof useDraggable>['listeners'];
 
-/** 카드 전체를 드래그 손잡이로 쓴다. 안쪽 버튼의 키 입력은 드래그를 시작하지 않는다. */
+/** 카드 전체가 드래그 손잡이. 안쪽 버튼의 키 입력은 제외 */
 export function dragProps(listeners: Listeners, attributes: DraggableAttributes) {
   return {
     ...attributes,
