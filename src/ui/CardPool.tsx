@@ -141,7 +141,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
       className={['card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
-      {...dragProps(listeners, attributes)}
+      {...dragProps(listeners, attributes, onEdit)}
     >
       <span className="grip" aria-hidden="true">
         <Icon name="grip" />

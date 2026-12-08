@@ -52,6 +52,9 @@ button.primary { background: var(--text); border-color: var(--text); color: var(
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
 button.danger { color: var(--danger); }
 button.danger:hover:not(:disabled) { border-color: var(--danger); }
+/* 확인 창의 삭제: 빨강으로 채운 주 버튼 */
+button.primary.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+button.primary.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, #000); border-color: color-mix(in srgb, var(--danger) 85%, #000); }
 button.link, button.link:hover { border: none; background: none; padding: 0; text-align: left; }
 .icon-btn, .icon-btn:hover:not(:disabled) {
   display: inline-flex; align-items: center; justify-content: center; font-size: 16px;

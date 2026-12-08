@@ -52,7 +52,7 @@ export function ConfirmDialog({ title, children, onConfirm, onCancel }: ConfirmP
           <button type="button" onClick={onCancel}>
             취소
           </button>
-          <button type="button" className="danger" onClick={onConfirm}>
+          <button type="button" className="primary danger" onClick={onConfirm}>
             삭제
           </button>
         </>

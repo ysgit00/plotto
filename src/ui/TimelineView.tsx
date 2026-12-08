@@ -82,7 +82,7 @@ function TimelineCard({ item, card, showDescription, highlighted, gap, onHover, 
       }}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
-      {...dragProps(listeners, attributes)}
+      {...dragProps(listeners, attributes, onEdit)}
     >
       <span className="grip" aria-hidden="true">
         <Icon name="grip" />
@@ -94,9 +94,6 @@ function TimelineCard({ item, card, showDescription, highlighted, gap, onHover, 
           </button>
           <CardTags tags={card.tags} />
         </div>
-        <button type="button" className="icon-btn" aria-label="편집" onClick={onEdit}>
-          <Icon name="edit" />
-        </button>
         <button type="button" className="icon-btn" aria-label="타임라인에서 빼기" onClick={onRemove}>
           <Icon name="close" />
         </button>
