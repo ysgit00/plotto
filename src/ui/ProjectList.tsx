@@ -55,64 +55,74 @@ export function ProjectList() {
         />
       </header>
       <main className="project-list">
-      {notice && <p className={notice.error ? 'notice error' : 'notice'}>{notice.text}</p>}
-      {list.length === 0 ? (
-        <div className="empty">
-          <p className="muted">프로젝트가 없습니다.</p>
-          <button type="button" className="primary" onClick={() => setCreating(true)}>
-            + 새 프로젝트
-          </button>
-        </div>
-      ) : (
-        <ul>
-          {list.map((p) => (
-            <li key={p.id} className="row">
-              <div className="project-info grow">
-                <button type="button" className="link" onClick={() => openProject(p.id)}>
-                  {p.name}
+        {notice && <p className={notice.error ? 'notice error' : 'notice'}>{notice.text}</p>}
+        {list.length === 0 ? (
+          <div className="empty">
+            <p className="muted">프로젝트가 없습니다.</p>
+            <button type="button" className="primary" onClick={() => setCreating(true)}>
+              + 새 프로젝트
+            </button>
+          </div>
+        ) : (
+          <ul>
+            {list.map((p) => (
+              <li key={p.id} className="row">
+                <div className="project-info grow">
+                  <span className="project-title">
+                    <button type="button" className="link" onClick={() => openProject(p.id)}>
+                      {p.name}
+                    </button>
+                    <span className="count-badge">{Object.keys(p.cards).length}</span>
+                  </span>
+                  {p.summary && <p className="project-summary small muted">{p.summary}</p>}
+                </div>
+                <time className="project-meta muted small" dateTime={p.updatedAt}>
+                  {formatDateTime(p.updatedAt)}
+                </time>
+                <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(p)}>
+                  <Icon name="download" />
                 </button>
-                {p.summary && <p className="project-summary small muted">{p.summary}</p>}
-              </div>
-              <span className="muted small">
-                카드 {Object.keys(p.cards).length} · 타임라인 {p.timelines.length}
-              </span>
-              <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(p)}>
-                <Icon name="download" />
-              </button>
-              <button type="button" className="icon-btn" aria-label="삭제" onClick={() => setDeletingId(p.id)}>
-                <Icon name="trash" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <button type="button" className="icon-btn" aria-label="삭제" onClick={() => setDeletingId(p.id)}>
+                  <Icon name="trash" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {creating && (
-        <NewProjectDialog
-          onClose={() => setCreating(false)}
-          onCreate={(name, summary) => {
-            createProject(name, summary);
-            setCreating(false);
-          }}
-        />
-      )}
+        {creating && (
+          <NewProjectDialog
+            onClose={() => setCreating(false)}
+            onCreate={(name, summary) => {
+              createProject(name, summary);
+              setCreating(false);
+            }}
+          />
+        )}
 
-      {deletingId && (
-        <ConfirmDialog
-          title="프로젝트 삭제"
-          onCancel={() => setDeletingId(null)}
-          onConfirm={() => {
-            deleteProject(deletingId);
-            setDeletingId(null);
-          }}
-        >
-          <p>
-            <strong>{projects[deletingId]?.name}</strong> 프로젝트와 모든 카드·타임라인을 삭제합니다.
-          </p>
-          <p className="small muted">되돌릴 수 없습니다. 필요하면 먼저 백업하세요.</p>
-        </ConfirmDialog>
-      )}
+        {deletingId && (
+          <ConfirmDialog
+            title="프로젝트 삭제"
+            onCancel={() => setDeletingId(null)}
+            onConfirm={() => {
+              deleteProject(deletingId);
+              setDeletingId(null);
+            }}
+          >
+            <p>
+              <strong>{projects[deletingId]?.name}</strong> 프로젝트와 모든 카드·타임라인을 삭제합니다.
+            </p>
+            <p className="small muted">되돌릴 수 없습니다. 필요하면 먼저 백업하세요.</p>
+          </ConfirmDialog>
+        )}
       </main>
     </>
   );
+}
+
+/** 2026.12.08 14:32 (현지 시각) */
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

@@ -187,7 +187,7 @@ export function ProjectView({ project }: { project: Project }) {
             onNewChapter={() => setEditing('new-chapter')}
             onManageTags={() => setManagingTags(true)}
             onEdit={setEditing}
-            onAdd={(cardId) => place(cardId)}
+            onAdd={place}
             onHover={setHoverCardId}
           />
           <section className="timeline-col">

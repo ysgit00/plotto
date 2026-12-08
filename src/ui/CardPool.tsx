@@ -1,5 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import { useState } from 'react';
+import { toPlainText } from '../domain/markdown';
 import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
 import { CardTags, Tag } from './Tag';
@@ -127,6 +128,8 @@ type PoolCardProps = {
 };
 
 function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
+  // 설명 미리보기: 서식 없이 한 줄로 (챕터는 없음)
+  const preview = card.kind === 'chapter' ? '' : toPlainText(card.description).replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
     data: { cardId: card.id },
@@ -148,6 +151,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
           {card.title || '(제목 없음)'}
         </button>
         <CardTags tags={card.tags} />
+        {preview && <p className="card-preview">{preview}</p>}
       </div>
       {count > 0 && (
         <span className="count" title="배치 횟수">

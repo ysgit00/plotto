@@ -11,7 +11,6 @@ type Props = {
   /** 새 카드일 때 기본 종류 */
   initialKind?: Card['kind'];
   usage: CardUsage[];
-  /** 추천할 기존 태그 */
   tagSuggestions: string[];
   onSave: (fields: Omit<Card, 'id'>) => void;
   onDelete: () => void;
