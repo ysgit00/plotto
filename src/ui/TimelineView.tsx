@@ -13,6 +13,7 @@ const GAP = 20;
 type Props = {
   timeline: Timeline;
   showDescription: boolean;
+  showTags: boolean;
   cards: Record<string, Card>;
   highlightCardId: string | null;
   /** 보관함 카드가 들어갈 자리 (여기부터 아래 카드가 내려간다) */
@@ -22,7 +23,7 @@ type Props = {
   onRemove: (itemId: string) => void;
 };
 
-export function TimelineView({ timeline, showDescription, cards, highlightCardId, gapIndex, onHover, onEdit, onRemove }: Props) {
+export function TimelineView({ timeline, showDescription, showTags, cards, highlightCardId, gapIndex, onHover, onEdit, onRemove }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: TIMELINE_DROP_ID });
   return (
     <SortableContext items={timeline.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -39,6 +40,7 @@ export function TimelineView({ timeline, showDescription, cards, highlightCardId
               item={item}
               card={card}
               showDescription={showDescription}
+              showTags={showTags}
               highlighted={highlightCardId === card.id}
               gap={gapIndex === null ? null : i >= gapIndex}
               onHover={onHover}
@@ -56,6 +58,7 @@ type CardProps = {
   item: TimelineItem;
   card: Card;
   showDescription: boolean;
+  showTags: boolean;
   highlighted: boolean;
   gap: boolean | null;
   onHover: (cardId: string | null) => void;
@@ -63,7 +66,7 @@ type CardProps = {
   onRemove: () => void;
 };
 
-function TimelineCard({ item, card, showDescription, highlighted, gap, onHover, onEdit, onRemove }: CardProps) {
+function TimelineCard({ item, card, showDescription, showTags, highlighted, gap, onHover, onEdit, onRemove }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { cardId: card.id },
@@ -92,7 +95,7 @@ function TimelineCard({ item, card, showDescription, highlighted, gap, onHover, 
           <button type="button" className="link card-title" onClick={onEdit}>
             {card.title || '(제목 없음)'}
           </button>
-          <CardTags tags={card.tags} />
+          {showTags && <CardTags tags={card.tags} />}
         </div>
         <button type="button" className="icon-btn" aria-label="타임라인에서 빼기" onClick={onRemove}>
           <Icon name="close" />

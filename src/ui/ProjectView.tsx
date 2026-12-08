@@ -48,6 +48,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [pane, setPane] = useState<Pane>('timeline');
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
+  const [showTags, setShowTags] = useState(true);
   const [toast, showToast] = useToast();
   const [cardWidth, setCardWidth] = useStoredNumber('plotto.cardWidth', DEFAULT_CARD_WIDTH);
   useUndoShortcuts(s.undo, s.redo);
@@ -236,12 +237,17 @@ export function ProjectView({ project }: { project: Project }) {
                     </button>
                   )}
                   <label className="switch push-right">
+                    태그
+                    <input type="checkbox" role="switch" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
+                  </label>
+                  <label className="switch">
                     상세 설명
                     <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
                   </label>
                 </header>
                 <TimelineView
                   showDescription={showDescription}
+                  showTags={showTags}
                   timeline={timeline}
                   cards={project.cards}
                   highlightCardId={hoverCardId}
