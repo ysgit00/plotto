@@ -362,6 +362,8 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .md ul, .md ol { padding-left: 20px; margin-bottom: 6px; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }
+.md blockquote { margin: 0 0 6px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.rte-body blockquote { margin: 0; } /* 편집기는 줄마다 blockquote 라 틈 없이 */
 
 /* ── 이름 인라인 편집 ───────────────── */
 .inline-edit { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }

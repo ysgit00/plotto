@@ -111,6 +111,22 @@ describe('markdown', () => {
   it('일반 텍스트로 변환할 때 기호를 걷어낸다', () => {
     expect(toPlainText('**굵게** 와 *기울임*\n- 항목\n1. 하나\n1. 둘')).toBe('굵게 와 기울임\n• 항목\n1. 하나\n2. 둘');
   });
+
+  it('인용: 이어진 줄은 한 블록, 안의 목록 기호는 글자로, 일반 줄의 > 는 이스케이프', () => {
+    expect(parseMarkdown('> 첫 줄\n> - 둘째\n끝')).toEqual([
+      { type: 'quote', lines: [[{ text: '첫 줄' }], [{ text: '- 둘째' }]] },
+      { type: 'paragraph', lines: [[{ text: '끝' }]] },
+    ]);
+    const lines: Line[] = [
+      { kind: 'quote', parts: [{ text: '대사', bold: true }] },
+      { kind: 'quote', parts: [] },
+      { kind: 'text', parts: [{ text: '> 글자' }] },
+    ];
+    const md = serializeLines(lines);
+    expect(md).toBe('> **대사**\n>\n\\> 글자');
+    expect(parseLines(md)).toEqual(lines);
+    expect(toPlainText(md)).toBe('│ 대사\n│ \n> 글자');
+  });
 });
 
 describe('cardMatches', () => {

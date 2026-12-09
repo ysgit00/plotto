@@ -1,5 +1,5 @@
 /**
- * 미니 Markdown: **굵게**, *이탤릭*, ~~취소선~~, "- " 불릿, "1. " 번호 목록.
+ * 미니 Markdown: **굵게**, *이탤릭*, ~~취소선~~, "- " 불릿, "1. " 번호 목록, "> " 인용.
  * 서식 기호는 토글로 읽어 중첩도 처리. HTML 대신 구조만 돌려줘 XSS 걱정이 없다.
  */
 
@@ -13,15 +13,17 @@ export const inlinePart = (text: string, s: Style): Inline => ({
   ...(s.italic && { italic: true }),
   ...(s.strike && { strike: true }),
 });
-export type LineKind = 'text' | 'bullet' | 'ordered';
+export type LineKind = 'text' | 'bullet' | 'ordered' | 'quote';
 export type Line = { kind: LineKind; parts: Inline[] };
 type Block =
   | { type: 'paragraph'; lines: Inline[][] }
+  | { type: 'quote'; lines: Inline[][] }
   | { type: 'list'; ordered: boolean; items: Inline[][] };
 
 const BULLET = /^\s*[-*]\s+/;
 const ORDERED = /^\s*\d+[.)]\s+/;
-const ESCAPABLE = new Set(['\\', '*', '~', '-', '.', ')']);
+const QUOTE = /^\s*>\s?/;
+const ESCAPABLE = new Set(['\\', '*', '~', '-', '.', ')', '>']);
 
 export function parseInline(src: string): Inline[] {
   const out: Inline[] = [];
@@ -57,19 +59,25 @@ export function parseInline(src: string): Inline[] {
 
 export function parseLines(src: string): Line[] {
   return src.split('\n').map((line) => {
+    // 인용 안의 목록 기호는 글자로 (중첩 없음)
+    if (QUOTE.test(line)) return { kind: 'quote', parts: parseInline(line.replace(QUOTE, '')) };
     if (BULLET.test(line)) return { kind: 'bullet', parts: parseInline(line.replace(BULLET, '')) };
     if (ORDERED.test(line)) return { kind: 'ordered', parts: parseInline(line.replace(ORDERED, '')) };
     return { kind: 'text', parts: parseInline(line) };
   });
 }
 
-/** 표시용 블록: 연속된 목록 줄은 하나의 목록, 빈 줄은 문단 구분 */
+/** 표시용 블록: 연속된 목록·인용 줄은 하나로, 빈 줄은 문단 구분 */
 export function parseMarkdown(src: string): Block[] {
   const blocks: Block[] = [];
   let breakPara = true;
   for (const { kind, parts } of parseLines(src)) {
     const prev = blocks.at(-1);
-    if (kind !== 'text') {
+    if (kind === 'quote') {
+      if (prev?.type === 'quote') prev.lines.push(parts);
+      else blocks.push({ type: 'quote', lines: [parts] });
+      breakPara = true;
+    } else if (kind !== 'text') {
       const ordered = kind === 'ordered';
       if (prev?.type === 'list' && prev.ordered === ordered) prev.items.push(parts);
       else blocks.push({ type: 'list', ordered, items: [parts] });
@@ -117,7 +125,9 @@ export function serializeLines(lines: Line[]): string {
       const body = serializeInline(parts);
       if (kind === 'bullet') return `- ${body}`;
       if (kind === 'ordered') return `${n}. ${body}`;
-      // 목록 기호로 시작하는 일반 줄은 이스케이프
+      if (kind === 'quote') return body ? `> ${body}` : '>';
+      // 목록·인용 기호로 시작하는 일반 줄은 이스케이프
+      if (QUOTE.test(body)) return body.replace(/^(\s*)>/, '$1\\>');
       if (BULLET.test(body)) return body.replace(/^(\s*)-/, '$1\\-');
       if (ORDERED.test(body)) return body.replace(/^(\s*\d+)([.)])/, '$1\\$2');
       return body;
@@ -126,7 +136,7 @@ export function serializeLines(lines: Line[]): string {
     .replace(/\n+$/, '');
 }
 
-/** 서식 기호를 뺀 텍스트 (불릿은 "•") */
+/** 서식 기호를 뺀 텍스트 (불릿은 "•", 인용은 "│") */
 export function toPlainText(src: string): string {
   let n = 0;
   return parseLines(src)
@@ -135,6 +145,7 @@ export function toPlainText(src: string): string {
       const body = parts.map((s) => s.text).join('');
       if (kind === 'bullet') return `• ${body}`;
       if (kind === 'ordered') return `${n}. ${body}`;
+      if (kind === 'quote') return `│ ${body}`;
       return body;
     })
     .join('\n');

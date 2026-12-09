@@ -6,7 +6,8 @@ import { inlinePart, parseLines, serializeLines, type Inline, type Line, type Li
  * execCommand 는 deprecated 지만 대체 API 가 없고 주요 브라우저가 모두 지원한다.
  */
 
-type Command = 'bold' | 'italic' | 'strikeThrough' | 'insertUnorderedList' | 'insertOrderedList';
+/** quote 말고는 execCommand 이름 */
+type Command = 'bold' | 'italic' | 'strikeThrough' | 'insertUnorderedList' | 'insertOrderedList' | 'quote';
 
 const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'bold', label: 'B', title: '굵게 (Ctrl+B)' },
@@ -14,7 +15,20 @@ const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'strikeThrough', label: 'S', title: '취소선 (Ctrl+Shift+X)' },
   { cmd: 'insertUnorderedList', label: '•', title: '불릿 목록 (Ctrl+Shift+8, 줄 앞에서 "- ")' },
   { cmd: 'insertOrderedList', label: '1.', title: '번호 목록 (Ctrl+Shift+7, 줄 앞에서 "1. ")' },
+  { cmd: 'quote', label: '“', title: '인용 (줄 앞에서 "> ")' },
 ];
+
+/** 커서가 인용 안에 있나 */
+const inQuote = () => {
+  const node = document.getSelection()?.anchorNode;
+  const el = node instanceof Element ? node : node?.parentElement;
+  return !!el?.closest('.rte-body blockquote');
+};
+
+function exec(cmd: Command) {
+  if (cmd === 'quote') document.execCommand('formatBlock', false, inQuote() ? 'div' : 'blockquote');
+  else document.execCommand(cmd);
+}
 
 const SHORTCUTS: Record<string, Command> = {
   KeyB: 'bold',
@@ -44,7 +58,7 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
     const update = () => {
       const sel = document.getSelection();
       if (!sel?.anchorNode || !ref.current?.contains(sel.anchorNode)) return;
-      setActive(Object.fromEntries(TOOLS.map((t) => [t.cmd, document.queryCommandState(t.cmd)])));
+      setActive(Object.fromEntries(TOOLS.map((t) => [t.cmd, t.cmd === 'quote' ? inQuote() : document.queryCommandState(t.cmd)])));
     };
     document.addEventListener('selectionchange', update);
     return () => document.removeEventListener('selectionchange', update);
@@ -60,7 +74,7 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
 
   const run = (cmd: Command) => {
     ref.current?.focus();
-    document.execCommand(cmd);
+    exec(cmd);
     emit();
   };
 
@@ -117,7 +131,7 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
   );
 }
 
-/** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록. 바꿨으면 true */
+/** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록, "> " → 인용. 바꿨으면 true */
 function autoFormat(root: HTMLElement): boolean {
   const sel = document.getSelection();
   if (!sel?.isCollapsed || !sel.anchorNode || !root.contains(sel.anchorNode)) return false;
@@ -139,13 +153,15 @@ function autoFormat(root: HTMLElement): boolean {
     ? 'insertUnorderedList'
     : /^\d+\.$/.test(marker)
       ? 'insertOrderedList'
-      : null;
+      : marker === '>'
+        ? 'quote'
+        : null;
   if (!cmd) return false;
 
   sel.removeAllRanges();
   sel.addRange(before);
   document.execCommand('delete');
-  document.execCommand(cmd);
+  exec(cmd);
   return true;
 }
 
@@ -172,13 +188,22 @@ function inlineToDom(parts: Inline[]): DocumentFragment {
 
 function linesToDom(lines: Line[]): DocumentFragment {
   const frag = document.createDocumentFragment();
+  // 이어지는 목록·인용 줄은 한 묶음 (인용은 줄마다 div)
   let list = null as HTMLElement | null;
   for (const { kind, parts } of lines) {
-    if (kind === 'text') {
-      list = null;
+    if (kind === 'text' || kind === 'quote') {
       const div = document.createElement('div');
       div.append(parts.length ? inlineToDom(parts) : document.createElement('br'));
-      frag.append(div);
+      if (kind === 'text') {
+        list = null;
+        frag.append(div);
+        continue;
+      }
+      if (list?.tagName !== 'BLOCKQUOTE') {
+        list = document.createElement('blockquote');
+        frag.append(list);
+      }
+      list.append(div);
       continue;
     }
     const tag = kind === 'ordered' ? 'OL' : 'UL';
@@ -203,12 +228,14 @@ function domToLines(root: HTMLElement): Line[] {
     lines.push(cur);
     cur = { kind: 'text', parts: [] };
   };
-  const startBlock = (kind: LineKind = 'text') => {
+  const startBlock = (kind: LineKind) => {
     if (cur.parts.length) flush();
     cur.kind = kind;
   };
 
+  /** listKind: 목록 안이면 그 종류, 인용 안이면 'quote' */
   const walk = (node: Node, style: Style, listKind: LineKind) => {
+    const plain = listKind === 'quote' ? 'quote' : 'text';
     if (node.nodeType === Node.TEXT_NODE) {
       const text = (node.textContent ?? '').replace(/[\n\u200b]/g, '').replace(/\u00a0/g, ' ');
       if (text) cur.parts.push(inlinePart(text, style));
@@ -218,7 +245,7 @@ function domToLines(root: HTMLElement): Line[] {
     const tag = node.tagName;
     if (tag === 'BR') {
       flush();
-      cur.kind = 'text';
+      cur.kind = plain;
       return;
     }
 
@@ -231,14 +258,19 @@ function domToLines(root: HTMLElement): Line[] {
 
     const kids = () => node.childNodes.forEach((c) => walk(c, next, listKind));
     if (tag === 'UL' || tag === 'OL') {
-      startBlock();
+      startBlock(plain);
       node.childNodes.forEach((c) => walk(c, next, tag === 'OL' ? 'ordered' : 'bullet'));
     } else if (tag === 'LI') {
-      startBlock(listKind === 'text' ? 'bullet' : listKind);
+      startBlock(listKind === 'ordered' ? 'ordered' : 'bullet');
       kids();
       if (cur.parts.length) flush();
+    } else if (tag === 'BLOCKQUOTE') {
+      startBlock('quote');
+      node.childNodes.forEach((c) => walk(c, next, 'quote'));
+      if (cur.parts.length) flush();
+      cur.kind = plain;
     } else if (BLOCK_TAGS.has(tag)) {
-      startBlock();
+      startBlock(plain);
       kids();
       if (cur.parts.length) flush();
     } else kids();

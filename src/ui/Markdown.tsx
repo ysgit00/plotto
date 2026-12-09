@@ -15,16 +15,17 @@ export function Markdown({ source }: { source: string }) {
   return (
     <div className="md">
       {parseMarkdown(source).map((b, i) => {
-        if (b.type === 'paragraph') {
+        if (b.type !== 'list') {
+          const Block = b.type === 'quote' ? 'blockquote' : 'p';
           return (
-            <p key={i}>
+            <Block key={i}>
               {b.lines.map((line, j) => (
                 <span key={j}>
                   {j > 0 && <br />}
                   {renderInline(line)}
                 </span>
               ))}
-            </p>
+            </Block>
           );
         }
         const List = b.ordered ? 'ol' : 'ul';

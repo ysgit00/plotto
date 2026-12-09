@@ -128,8 +128,8 @@ type PoolCardProps = {
 };
 
 function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
-  // 설명 미리보기: 서식 없이 한 줄로 (챕터는 없음)
-  const preview = card.kind === 'chapter' ? '' : toPlainText(card.description).replace(/\s*\n\s*/g, ' ').trim();
+  // 설명 미리보기: 서식·인용 기호 없이 한 줄로 (챕터는 없음)
+  const preview = card.kind === 'chapter' ? '' : toPlainText(card.description).replace(/^│ /gm, '').replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
     data: { cardId: card.id },
