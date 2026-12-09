@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toPlainText } from '../domain/markdown';
 import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
@@ -32,8 +32,14 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
   const shown = scope.filter((c) => (!active || c.tags?.includes(active)) && cardMatches(c, query));
   const filtering = shown.length !== scope.length;
 
+  // 범위·검색·태그가 바뀌면 맨 위부터 (목록 길이에 따라 스크롤이 제멋대로 튀지 않게)
+  const paneRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    paneRef.current?.scrollTo({ top: 0 });
+  }, [unplacedOnly, query, active]);
+
   return (
-    <section className="pane pool" aria-label="카드 보관함">
+    <section ref={paneRef} className="pane pool" aria-label="카드 보관함">
       <header className="pane-header">
         <button type="button" className="grow" onClick={onNewChapter}>
           + 챕터
@@ -57,10 +63,26 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
       )}
       {tags.length > 0 && (
         <div className="tag-filter" aria-label="태그로 거르기">
-          {tags.map((t) => (
-            <Tag key={t} name={t} active={t === active} onClick={() => setFilter(t === active ? null : t)} />
-          ))}
-          <button type="button" className="icon-btn small push-right" aria-label="태그 관리" title="태그 관리" onClick={onManageTags}>
+          <div className="tag-list">
+            {tags.map((t) => (
+              <Tag key={t} name={t} active={t === active} onClick={() => setFilter(t === active ? null : t)} />
+            ))}
+          </div>
+          {/* 늘 자리를 지켜 줄바꿈이 흔들리지 않게. 거를 때만 켜진다 */}
+          <button
+            type="button"
+            className="icon-btn small"
+            aria-label="필터 해제"
+            title="필터 해제"
+            disabled={!filtering}
+            onClick={() => {
+              setQuery('');
+              setFilter(null);
+            }}
+          >
+            <Icon name="filterOff" />
+          </button>
+          <button type="button" className="icon-btn small" aria-label="태그 관리" title="태그 관리" onClick={onManageTags}>
             <Icon name="settings" />
           </button>
         </div>
@@ -79,21 +101,6 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
             미배치
           </button>
         </div>
-      )}
-      {filtering && (
-        <p className="small muted">
-          {scope.length}개 중 {shown.length}개{' '}
-          <button
-            type="button"
-            className="link small filter-reset"
-            onClick={() => {
-              setQuery('');
-              setFilter(null);
-            }}
-          >
-            필터 해제
-          </button>
-        </p>
       )}
       {cards.length === 0 ? (
         <p className="muted">카드가 없습니다.</p>

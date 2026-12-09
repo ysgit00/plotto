@@ -214,6 +214,7 @@ describe('tags', () => {
   it('# 와 공백을 정리한다', () => {
     expect(normalizeTag('  ##복선  회수 ')).toBe('복선 회수');
     expect(normalizeTag('#')).toBe('');
+    expect(normalizeTag('가'.repeat(40))).toHaveLength(30);
   });
 
   it('프로젝트 태그를 빈도순으로 모은다', () => {

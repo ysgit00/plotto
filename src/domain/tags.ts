@@ -1,7 +1,10 @@
 import type { Card, Project } from './types';
 
-/** 앞의 # 와 공백 정리 (빈 문자열이면 무시) */
-export const normalizeTag = (raw: string) => raw.trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ');
+export const TAG_MAX = 30;
+
+/** 앞의 # 와 공백 정리, TAG_MAX 자까지 (빈 문자열이면 무시) */
+export const normalizeTag = (raw: string) =>
+  raw.trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ').slice(0, TAG_MAX).trim();
 
 export function tagCounts(p: Project): Map<string, number> {
   const count = new Map<string, number>();
