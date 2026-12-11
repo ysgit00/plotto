@@ -26,9 +26,9 @@ import { ExportView } from './ExportView';
 import { useStoredNumber, useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
 import { MemoPane } from './MemoPane';
-import { menuPoint } from './menuPoint';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
+import { TimelineTabs } from './TimelineTabs';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
 import { useDropGap } from './useDropGap';
 import { WidthHandle } from './WidthHandle';
@@ -70,6 +70,7 @@ export function ProjectView({ project }: { project: Project }) {
   useUndoShortcuts(s.undo, s.redo);
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
+  const tabIndex = project.timelines.indexOf(timeline);
   const counts = countByCard(timeline);
   const cards = Object.values(project.cards);
   const tagCount = tagCounts(project);
@@ -193,37 +194,26 @@ export function ProjectView({ project }: { project: Project }) {
             onHover={setHoverCardId}
           />
           <section className="timeline-col">
-            <nav className="tabs">
-              <button type="button" className="tab tab-memo" aria-pressed={view === 'memo'} aria-label="메모" title="메모" onClick={() => setView('memo')}>
-                <Icon name="memo" />
-              </button>
-              {project.timelines.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="tab"
-                  aria-pressed={view === 'timeline' && t.id === timeline.id}
-                  onClick={() => {
-                    setActiveTid(t.id);
-                    setView('timeline');
-                    setRenamingTimeline(false);
-                  }}
-                  onDoubleClick={() => setRenamingTimeline(true)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    setActiveTid(t.id);
-                    setView('timeline');
-                    setRenamingTimeline(false);
-                    setTabMenu(menuPoint(e));
-                  }}
-                >
-                  {t.name}
-                </button>
-              ))}
-              <button type="button" className="tab" onClick={addTimeline} aria-label="타임라인 추가">
-                <Icon name="plus" />
-              </button>
-            </nav>
+            <TimelineTabs
+              timelines={project.timelines}
+              activeId={view === 'timeline' ? timeline.id : null}
+              memoOpen={view === 'memo'}
+              onMemo={() => setView('memo')}
+              onSelect={(tid) => {
+                setActiveTid(tid);
+                setView('timeline');
+                setRenamingTimeline(false);
+              }}
+              onRename={() => setRenamingTimeline(true)}
+              onMenu={(tid, at) => {
+                setActiveTid(tid);
+                setView('timeline');
+                setRenamingTimeline(false);
+                setTabMenu(at);
+              }}
+              onMove={s.moveTimeline}
+              onAdd={addTimeline}
+            />
             {/* 보기를 바꾸면 스크롤은 맨 위부터 */}
             <div key={view} className={cx('pane', view === 'memo' ? 'memo-pane' : 'timeline-pane')}>
               {view === 'memo' ? (
@@ -338,7 +328,9 @@ export function ProjectView({ project }: { project: Project }) {
           items={[
             { label: '이름 변경', onSelect: () => setRenamingTimeline(true) },
             { label: '복제', onSelect: duplicateTimeline },
-            { label: '삭제', danger: true, disabled: project.timelines.length < 2, onSelect: () => setDeletingTimeline(true) },
+            { label: '왼쪽으로 이동', disabled: tabIndex === 0, onSelect: () => s.moveTimeline(tabIndex, tabIndex - 1) },
+            { label: '오른쪽으로 이동', disabled: tabIndex === project.timelines.length - 1, onSelect: () => s.moveTimeline(tabIndex, tabIndex + 1) },
+            { label: '삭제', danger: true, separated: true, disabled: project.timelines.length < 2, onSelect: () => setDeletingTimeline(true) },
           ]}
         />
       )}

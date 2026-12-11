@@ -39,6 +39,7 @@ type Actions = {
 
   addTimeline: (name: string) => string | undefined;
   duplicateTimeline: (tid: string) => string | undefined;
+  moveTimeline: (from: number, to: number) => void;
   renameTimeline: (timelineId: string, name: string) => void;
   deleteTimeline: (timelineId: string) => void;
   placeCard: (timelineId: string, cardId: string, index?: number) => void;
@@ -136,6 +137,7 @@ export const useStore = create<State & Actions>()(
           const i = tls?.findIndex((t) => t.id === tid) ?? -1;
           return i === -1 ? undefined : tls?.[i + 1]?.id;
         },
+        moveTimeline: (from, to) => edit((p) => P.moveTimeline(p, from, to)),
         renameTimeline: (tid, name) => edit((p) => P.renameTimeline(p, tid, name)),
         deleteTimeline: (tid) => edit((p) => P.deleteTimeline(p, tid)),
         placeCard: (tid, cardId, index) => edit((p) => P.placeCard(p, tid, cardId, index)),

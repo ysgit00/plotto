@@ -134,6 +134,15 @@ export function placeCard(p: Project, timelineId: string, cardId: string, index?
   });
 }
 
+export function moveTimeline(p: Project, from: number, to: number): Project {
+  const n = p.timelines.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return p;
+  const timelines = [...p.timelines];
+  const [moved] = timelines.splice(from, 1);
+  timelines.splice(to, 0, moved);
+  return { ...p, timelines };
+}
+
 export function moveItem(p: Project, timelineId: string, from: number, to: number): Project {
   return mapTimeline(p, timelineId, (t) => {
     if (from === to || from < 0 || to < 0 || from >= t.items.length || to >= t.items.length) return t;

@@ -93,6 +93,13 @@ describe('project', () => {
     expect(q.timelines[0].items.map((i) => i.cardId)).toEqual([a]);
   });
 
+  it('타임라인 순서 바꾸기', () => {
+    const { p } = setup();
+    const q = P.addTimeline(P.addTimeline(p, 'B'), 'C');
+    expect(P.moveTimeline(q, 2, 0).timelines.map((t) => t.name)).toEqual(['C', '타임라인 1', 'B']);
+    expect(P.moveTimeline(q, 0, 5)).toBe(q);
+  });
+
   it('메모: 같으면 그대로, 비우면 지운다', () => {
     const { p } = setup();
     const q = P.setProjectMemo(p, '메모');
