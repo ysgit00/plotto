@@ -211,7 +211,6 @@ export function ProjectView({ project }: { project: Project }) {
                     const r = e.currentTarget.getBoundingClientRect();
                     setTabMenu(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: r.left, y: r.bottom });
                   }}
-                  title="더블클릭: 이름 변경 · 우클릭: 메뉴"
                 >
                   {t.name}
                 </button>
