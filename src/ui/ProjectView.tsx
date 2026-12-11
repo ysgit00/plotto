@@ -16,7 +16,7 @@ import { cardUsage, countByCard, SUMMARY_MAX } from '../domain/project';
 import { sortTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
-import { CardEditor } from './CardEditor';
+import { CardDeleteDialog, CardEditor } from './CardEditor';
 import { CardPool } from './CardPool';
 import { ContextMenu } from './ContextMenu';
 import { cx } from './cx';
@@ -48,6 +48,8 @@ export function ProjectView({ project }: { project: Project }) {
   const [editing, setEditingState] = useState<{ id: string; at?: string } | null>(null);
   const setEditing = (id: string | null, at?: string) => setEditingState(id ? { id, at } : null);
   const [cardMenu, setCardMenu] = useState<{ itemId: string; cardId: string; x: number; y: number } | null>(null);
+  const [poolMenu, setPoolMenu] = useState<{ cardId: string; x: number; y: number } | null>(null);
+  const [deletingCard, setDeletingCard] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
@@ -186,6 +188,7 @@ export function ProjectView({ project }: { project: Project }) {
             onManageTags={() => setManagingTags(true)}
             onEdit={(id) => setEditing(id)}
             onAdd={place}
+            onMenu={(cardId, at) => setPoolMenu({ cardId, ...at })}
             addDisabled={view === 'memo'}
             onHover={setHoverCardId}
           />
@@ -356,6 +359,37 @@ export function ProjectView({ project }: { project: Project }) {
             },
             { label: '타임라인에서 빼기', onSelect: () => s.removeItem(timeline.id, cardMenu.itemId) },
           ]}
+        />
+      )}
+
+      {poolMenu && (
+        <ContextMenu
+          x={poolMenu.x}
+          y={poolMenu.y}
+          onClose={() => setPoolMenu(null)}
+          items={[
+            { label: '편집', onSelect: () => setEditing(poolMenu.cardId) },
+            { label: '타임라인에 추가', disabled: view === 'memo', onSelect: () => place(poolMenu.cardId) },
+            {
+              label: '복제',
+              onSelect: () => {
+                const id = s.duplicateCard(poolMenu.cardId);
+                if (id) setEditing(id);
+              },
+            },
+            { label: '삭제', danger: true, separated: true, onSelect: () => setDeletingCard(poolMenu.cardId) },
+          ]}
+        />
+      )}
+
+      {deletingCard && (
+        <CardDeleteDialog
+          usage={cardUsage(project, deletingCard)}
+          onCancel={() => setDeletingCard(null)}
+          onConfirm={() => {
+            s.deleteCard(deletingCard);
+            setDeletingCard(null);
+          }}
         />
       )}
 

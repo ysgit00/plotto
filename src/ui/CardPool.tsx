@@ -6,7 +6,8 @@ import type { Card } from '../domain/types';
 import { cx } from './cx';
 import { CardTags, Tag } from './Tag';
 import { Icon } from './Icon';
-import { dragProps, POOL_PREFIX } from './dragProps';
+import { dragProps, isTouchContextMenu, POOL_PREFIX } from './dragProps';
+import { menuPoint } from './menuPoint';
 
 
 type Props = {
@@ -18,12 +19,13 @@ type Props = {
   onManageTags: () => void;
   onEdit: (cardId: string) => void;
   onAdd: (cardId: string) => void;
+  onMenu: (cardId: string, at: { x: number; y: number }) => void;
   /** 타임라인이 안 보일 때 (메모) */
   addDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, addDisabled, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, onMenu, addDisabled, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [unplacedOnly, setUnplacedOnly] = useState(false);
@@ -113,6 +115,7 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
               count={usage.get(c.id) ?? 0}
               onEdit={() => onEdit(c.id)}
               onAdd={() => onAdd(c.id)}
+              onMenu={(at) => onMenu(c.id, at)}
               addDisabled={addDisabled}
               onHover={onHover}
             />
@@ -128,11 +131,12 @@ type PoolCardProps = {
   count: number;
   onEdit: () => void;
   onAdd: () => void;
+  onMenu: (at: { x: number; y: number }) => void;
   addDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-function PoolCard({ card, count, onEdit, onAdd, addDisabled, onHover }: PoolCardProps) {
+function PoolCard({ card, count, onEdit, onAdd, onMenu, addDisabled, onHover }: PoolCardProps) {
   const preview = card.kind === 'chapter' ? '' : toPlainText(card.description, '').replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
@@ -146,6 +150,10 @@ function PoolCard({ card, count, onEdit, onAdd, addDisabled, onHover }: PoolCard
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
       {...dragProps(listeners, attributes, onEdit)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (!isTouchContextMenu(e)) onMenu(menuPoint(e));
+      }}
     >
       <span className="grip" aria-hidden="true">
         <Icon name="grip" />

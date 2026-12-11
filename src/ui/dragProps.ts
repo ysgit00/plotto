@@ -9,6 +9,10 @@ export const isPoolDragId = (id: UniqueIdentifier) => String(id).startsWith(POOL
 
 /** 누른 곳 (끌고 나서 오는 클릭을 거르려고) */
 let downAt = { x: 0, y: 0 };
+let downType = '';
+
+/** 터치 길게 누르기로 온 우클릭인지 (카드는 길게 누르면 드래그라 메뉴를 띄우지 않는다) */
+export const isTouchContextMenu = (e: MouseEvent) => downType === 'touch' && !!(e.clientX || e.clientY);
 
 /** 카드 전체가 드래그 손잡이 + 누르면 onClick. 안쪽 버튼은 제 동작만 */
 export function dragProps(listeners: Listeners, attributes: DraggableAttributes, onClick: () => void) {
@@ -20,6 +24,7 @@ export function dragProps(listeners: Listeners, attributes: DraggableAttributes,
     },
     onPointerDown: (e: PointerEvent) => {
       downAt = { x: e.clientX, y: e.clientY };
+      downType = e.pointerType;
     },
     onClick: (e: MouseEvent) => {
       if ((e.target as Element).closest('button')) return;

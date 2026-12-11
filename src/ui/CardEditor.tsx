@@ -43,26 +43,7 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
   // 2곳 이상에 놓였으면 저장이 모두에 퍼진다는 걸 알린다
   const shared = card && total > 1;
 
-  if (confirming) {
-    return (
-      <ConfirmDialog title="카드 삭제" onCancel={() => setConfirming(false)} onConfirm={onDelete}>
-        {total === 0 ? (
-          <p>이 카드를 삭제합니다.</p>
-        ) : (
-          <>
-            <p>배치도 함께 지워집니다:</p>
-            <ul>
-              {usage.map((u) => (
-                <li key={u.timelineId}>
-                  {u.timelineName} — {u.count}번
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </ConfirmDialog>
-    );
-  }
+  if (confirming) return <CardDeleteDialog usage={usage} onCancel={() => setConfirming(false)} onConfirm={onDelete} />;
 
   return (
     <Modal
@@ -119,5 +100,27 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
       <TagInput value={tags} suggestions={tagSuggestions} onChange={setTags} />
       <RichTextEditor value={description} onChange={setDescription} label="상세 설명" placeholder="상세 설명" />
     </Modal>
+  );
+}
+
+/** 카드 삭제 확인 (어디에 놓였는지 함께 보여 준다) */
+export function CardDeleteDialog({ usage, onCancel, onConfirm }: { usage: CardUsage[]; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <ConfirmDialog title="카드 삭제" onCancel={onCancel} onConfirm={onConfirm}>
+      {usage.length === 0 ? (
+        <p>이 카드를 삭제합니다.</p>
+      ) : (
+        <>
+          <p>배치도 함께 지워집니다:</p>
+          <ul>
+            {usage.map((u) => (
+              <li key={u.timelineId}>
+                {u.timelineName} — {u.count}번
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </ConfirmDialog>
   );
 }

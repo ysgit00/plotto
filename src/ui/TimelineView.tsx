@@ -6,7 +6,7 @@ import { Markdown } from './Markdown';
 import { cx } from './cx';
 import { CardTags } from './Tag';
 import { Icon } from './Icon';
-import { dragProps } from './dragProps';
+import { dragProps, isTouchContextMenu } from './dragProps';
 import { menuPoint } from './menuPoint';
 
 export const TIMELINE_DROP_ID = 'timeline';
@@ -90,7 +90,7 @@ function TimelineCard({ item, card, showDescription, showTags, highlighted, gap,
       {...dragProps(listeners, attributes, onEdit)}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu(menuPoint(e));
+        if (!isTouchContextMenu(e)) onMenu(menuPoint(e));
       }}
     >
       <span className="grip" aria-hidden="true">

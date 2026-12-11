@@ -49,6 +49,16 @@ export function updateCard(p: Project, cardId: string, patch: Partial<Omit<Card,
   return { ...p, cards: { ...p.cards, [cardId]: { ...card, ...patch } } };
 }
 
+/** 보관함에서 원본 바로 뒤에 "(사본)" 을 만든다 (배치는 그대로) */
+export function duplicateCard(p: Project, cardId: string): Project {
+  const src = p.cards[cardId];
+  if (!src) return p;
+  const card: Card = { ...src, id: newId(), title: `${src.title} (사본)` };
+  const entries = Object.entries(p.cards);
+  const i = entries.findIndex(([id]) => id === cardId);
+  return { ...p, cards: Object.fromEntries(entries.toSpliced(i + 1, 0, [card.id, card])) };
+}
+
 /** 배치 하나만 새 카드로 갈라낸다 (원본 카드와 다른 배치는 그대로). fields 가 없으면 원본을 "(사본)" 으로 복사 */
 export function forkItem(p: Project, timelineId: string, itemId: string, fields?: Omit<Card, 'id'>): Project {
   const item = p.timelines.find((t) => t.id === timelineId)?.items.find((i) => i.id === itemId);

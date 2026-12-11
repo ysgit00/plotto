@@ -451,5 +451,7 @@ textarea.title-input { display: block; width: 100%; resize: none; overflow: hidd
   position: fixed; z-index: 100; display: grid; min-width: 140px; padding: 4px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
 }
-.menu button { border: none; padding: 6px 10px; text-align: left; border-radius: 2px; }
+.menu button.separated { margin-top: 9px; }
+.menu button.separated::before { content: ''; position: absolute; left: -4px; right: -4px; top: -5px; border-top: 1px solid var(--line); }
+.menu button { position: relative; border: none; padding: 6px 10px; text-align: left; border-radius: 2px; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--hover); outline: none; }

@@ -31,6 +31,8 @@ type Actions = {
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
   deleteCard: (cardId: string) => void;
   /** 새 카드의 id */
+  duplicateCard: (cardId: string) => string | undefined;
+  /** 새 카드의 id */
   forkItem: (tid: string, itemId: string, fields?: Omit<Card, 'id'>) => string | undefined;
   renameTag: (from: string, to: string) => void;
   deleteTag: (tag: string) => void;
@@ -106,6 +108,13 @@ export const useStore = create<State & Actions>()(
         addCard: (fields) => edit((p) => P.addCard(p, fields)),
         updateCard: (cardId, patch) => edit((p) => P.updateCard(p, cardId, patch)),
         deleteCard: (cardId) => edit((p) => P.deleteCard(p, cardId)),
+        duplicateCard: (cardId) => {
+          edit((p) => P.duplicateCard(p, cardId));
+          const { projects, currentProjectId } = get();
+          const ids = Object.keys((currentProjectId && projects[currentProjectId]?.cards) || {});
+          const i = ids.indexOf(cardId);
+          return i === -1 ? undefined : ids[i + 1];
+        },
         forkItem: (tid, itemId, fields) => {
           edit((p) => P.forkItem(p, tid, itemId, fields));
           const { projects, currentProjectId } = get();

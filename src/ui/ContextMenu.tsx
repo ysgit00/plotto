@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
 
-export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean };
+export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean; /** 위에 구분선 */ separated?: boolean };
 
 /** 우클릭 메뉴. 바깥을 누르거나 Esc·스크롤·창 크기 변경 때 닫힌다 */
 export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
@@ -62,7 +62,7 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
           key={it.label}
           type="button"
           role="menuitem"
-          className={cx(it.danger && 'danger')}
+          className={cx(it.danger && 'danger', it.separated && 'separated')}
           disabled={it.disabled}
           onClick={() => {
             onClose();

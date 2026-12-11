@@ -82,6 +82,17 @@ describe('project', () => {
     expect(s.cards[s.timelines[0].items[0].cardId]).toMatchObject({ title: '고친 제목', description: '' });
   });
 
+  it('카드 복제: 원본 바로 뒤에 (사본), 배치는 그대로', () => {
+    const { p, a, b, tid } = setup();
+    const q = P.duplicateCard(P.placeCard(p, tid, a), a);
+    const ids = Object.keys(q.cards);
+    expect(ids).toHaveLength(3);
+    expect(ids[0]).toBe(a);
+    expect(ids[2]).toBe(b);
+    expect(q.cards[ids[1]]).toMatchObject({ title: '지도 발견 (사본)', description: p.cards[a].description });
+    expect(q.timelines[0].items.map((i) => i.cardId)).toEqual([a]);
+  });
+
   it('메모: 같으면 그대로, 비우면 지운다', () => {
     const { p } = setup();
     const q = P.setProjectMemo(p, '메모');
