@@ -26,6 +26,7 @@ import { ExportView } from './ExportView';
 import { useStoredNumber, useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
 import { MemoPane } from './MemoPane';
+import { menuPoint } from './menuPoint';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
@@ -43,7 +44,10 @@ export function ProjectView({ project }: { project: Project }) {
   const canRedo = useStore((st) => st.future.length > 0);
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
   /** 카드 id, 또는 'new' / 'new-chapter' */
-  const [editing, setEditing] = useState<string | null>(null);
+  // 카드 id 또는 'new' · 'new-chapter'. at = 타임라인에서 열었으면 그 배치 id
+  const [editing, setEditingState] = useState<{ id: string; at?: string } | null>(null);
+  const setEditing = (id: string | null, at?: string) => setEditingState(id ? { id, at } : null);
+  const [cardMenu, setCardMenu] = useState<{ itemId: string; cardId: string; x: number; y: number } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
@@ -126,7 +130,7 @@ export function ProjectView({ project }: { project: Project }) {
     setRenamingTimeline(true);
   };
 
-  const editingCard = editing ? project.cards[editing] : undefined;
+  const editingCard = editing ? project.cards[editing.id] : undefined;
   const draggingCard = drag ? project.cards[drag.cardId] : undefined;
 
   return (
@@ -180,7 +184,7 @@ export function ProjectView({ project }: { project: Project }) {
             onNew={() => setEditing('new')}
             onNewChapter={() => setEditing('new-chapter')}
             onManageTags={() => setManagingTags(true)}
-            onEdit={setEditing}
+            onEdit={(id) => setEditing(id)}
             onAdd={place}
             addDisabled={view === 'memo'}
             onHover={setHoverCardId}
@@ -207,9 +211,7 @@ export function ProjectView({ project }: { project: Project }) {
                     setActiveTid(t.id);
                     setView('timeline');
                     setRenamingTimeline(false);
-                    // 키보드(메뉴 키)로 열면 좌표가 없으니 탭 아래에
-                    const r = e.currentTarget.getBoundingClientRect();
-                    setTabMenu(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: r.left, y: r.bottom });
+                    setTabMenu(menuPoint(e));
                   }}
                 >
                   {t.name}
@@ -265,6 +267,7 @@ export function ProjectView({ project }: { project: Project }) {
                     onHover={setHoverCardId}
                     onEdit={setEditing}
                     onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
+                    onMenu={(itemId, cardId, at) => setCardMenu({ itemId, cardId, ...at })}
                   />
                 </div>
               )}
@@ -284,9 +287,9 @@ export function ProjectView({ project }: { project: Project }) {
 
       {editing && (
         <CardEditor
-          key={editing}
+          key={editing.id}
           card={editingCard}
-          initialKind={editing === 'new-chapter' ? 'chapter' : undefined}
+          initialKind={editing.id === 'new-chapter' ? 'chapter' : undefined}
           usage={editingCard ? cardUsage(project, editingCard.id) : []}
           tagSuggestions={tags}
           onClose={() => setEditing(null)}
@@ -295,6 +298,14 @@ export function ProjectView({ project }: { project: Project }) {
             else s.addCard(fields);
             setEditing(null);
           }}
+          onSaveAsNew={
+            editing.at
+              ? (fields) => {
+                  s.forkItem(timeline.id, editing.at!, fields);
+                  setEditing(null);
+                }
+              : undefined
+          }
           onDelete={() => {
             if (editingCard) s.deleteCard(editingCard.id);
             setEditing(null);
@@ -325,6 +336,25 @@ export function ProjectView({ project }: { project: Project }) {
             { label: '이름 변경', onSelect: () => setRenamingTimeline(true) },
             { label: '복제', onSelect: duplicateTimeline },
             { label: '삭제', danger: true, disabled: project.timelines.length < 2, onSelect: () => setDeletingTimeline(true) },
+          ]}
+        />
+      )}
+
+      {cardMenu && (
+        <ContextMenu
+          x={cardMenu.x}
+          y={cardMenu.y}
+          onClose={() => setCardMenu(null)}
+          items={[
+            { label: '편집', onSelect: () => setEditing(cardMenu.cardId, cardMenu.itemId) },
+            {
+              label: '새 카드로 분리',
+              onSelect: () => {
+                const id = s.forkItem(timeline.id, cardMenu.itemId);
+                if (id) setEditing(id, cardMenu.itemId);
+              },
+            },
+            { label: '타임라인에서 빼기', onSelect: () => s.removeItem(timeline.id, cardMenu.itemId) },
           ]}
         />
       )}

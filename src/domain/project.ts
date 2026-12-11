@@ -49,6 +49,19 @@ export function updateCard(p: Project, cardId: string, patch: Partial<Omit<Card,
   return { ...p, cards: { ...p.cards, [cardId]: { ...card, ...patch } } };
 }
 
+/** 배치 하나만 새 카드로 갈라낸다 (원본 카드와 다른 배치는 그대로). fields 가 없으면 원본을 "(사본)" 으로 복사 */
+export function forkItem(p: Project, timelineId: string, itemId: string, fields?: Omit<Card, 'id'>): Project {
+  const item = p.timelines.find((t) => t.id === timelineId)?.items.find((i) => i.id === itemId);
+  const src = item && p.cards[item.cardId];
+  if (!src) return p;
+  const { id: _id, ...copy } = src;
+  const card: Card = { id: newId(), ...(fields ?? { ...copy, title: `${src.title} (사본)` }) };
+  return mapTimeline({ ...p, cards: { ...p.cards, [card.id]: card } }, timelineId, (t) => ({
+    ...t,
+    items: t.items.map((i) => (i.id === itemId ? { ...i, cardId: card.id } : i)),
+  }));
+}
+
 /** 모든 타임라인의 배치도 함께 제거 */
 export function deleteCard(p: Project, cardId: string): Project {
   const { [cardId]: _removed, ...cards } = p.cards;

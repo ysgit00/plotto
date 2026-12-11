@@ -12,11 +12,13 @@ type Props = {
   usage: CardUsage[];
   tagSuggestions: string[];
   onSave: (fields: Omit<Card, 'id'>) => void;
+  /** 타임라인에서 열었을 때만: 그 자리만 새 카드로 */
+  onSaveAsNew?: (fields: Omit<Card, 'id'>) => void;
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, onDelete, onClose }: Props) {
+export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, onSaveAsNew, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(card?.title ?? '');
   const [description, setDescription] = useState(card?.description ?? '');
   const [isChapter, setIsChapter] = useState((card ? card.kind : initialKind) === 'chapter');
@@ -32,13 +34,16 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
     el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
   }, [title, confirming]);
 
+  const fields = (): Omit<Card, 'id'> => ({ title: title.trim(), description, kind: isChapter ? 'chapter' : undefined, tags: tags.length ? tags : undefined });
   const save = () => {
-    if (!title.trim()) return;
-    onSave({ title: title.trim(), description, kind: isChapter ? 'chapter' : undefined, tags: tags.length ? tags : undefined });
+    if (title.trim()) onSave(fields());
   };
 
+  const total = usage.reduce((n, u) => n + u.count, 0);
+  // 2곳 이상에 놓였으면 저장이 모두에 퍼진다는 걸 알린다
+  const shared = card && total > 1;
+
   if (confirming) {
-    const total = usage.reduce((n, u) => n + u.count, 0);
     return (
       <ConfirmDialog title="카드 삭제" onCancel={() => setConfirming(false)} onConfirm={onDelete}>
         {total === 0 ? (
@@ -83,12 +88,22 @@ export function CardEditor({ card, initialKind, usage, tagSuggestions, onSave, o
           <button type="button" onClick={onClose}>
             취소
           </button>
+          {shared && onSaveAsNew && (
+            <button type="button" title="이 자리만 새 카드로 바꿉니다" onClick={() => onSaveAsNew(fields())} disabled={!title.trim()}>
+              새 카드로 저장
+            </button>
+          )}
           <button type="button" className="primary" onClick={save} disabled={!title.trim()}>
             저장
           </button>
         </>
       }
     >
+      {shared && (
+        <p className="muted small shared-note" title={usage.map((u) => (u.count > 1 ? `${u.timelineName} ×${u.count}` : u.timelineName)).join(', ')}>
+          {total}곳에 놓인 카드 · 저장하면 모두 바뀝니다
+        </p>
+      )}
       <textarea
         ref={titleRef}
         data-autofocus

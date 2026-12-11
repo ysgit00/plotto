@@ -7,6 +7,7 @@ import { cx } from './cx';
 import { CardTags } from './Tag';
 import { Icon } from './Icon';
 import { dragProps } from './dragProps';
+import { menuPoint } from './menuPoint';
 
 export const TIMELINE_DROP_ID = 'timeline';
 const GAP = 20;
@@ -20,11 +21,12 @@ type Props = {
   /** 보관함 카드가 들어갈 자리 (여기부터 아래 카드가 내려간다) */
   gapIndex: number | null;
   onHover: (cardId: string | null) => void;
-  onEdit: (cardId: string) => void;
+  onEdit: (cardId: string, itemId: string) => void;
   onRemove: (itemId: string) => void;
+  onMenu: (itemId: string, cardId: string, at: { x: number; y: number }) => void;
 };
 
-export function TimelineView({ timeline, showDescription, showTags, cards, highlightCardId, gapIndex, onHover, onEdit, onRemove }: Props) {
+export function TimelineView({ timeline, showDescription, showTags, cards, highlightCardId, gapIndex, onHover, onEdit, onRemove, onMenu }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: TIMELINE_DROP_ID });
   return (
     <SortableContext items={timeline.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -45,8 +47,9 @@ export function TimelineView({ timeline, showDescription, showTags, cards, highl
               highlighted={highlightCardId === card.id}
               gap={gapIndex === null ? null : i >= gapIndex}
               onHover={onHover}
-              onEdit={() => onEdit(card.id)}
+              onEdit={() => onEdit(card.id, item.id)}
               onRemove={() => onRemove(item.id)}
+              onMenu={(at) => onMenu(item.id, card.id, at)}
             />
           );
         })}
@@ -65,9 +68,10 @@ type CardProps = {
   onHover: (cardId: string | null) => void;
   onEdit: () => void;
   onRemove: () => void;
+  onMenu: (at: { x: number; y: number }) => void;
 };
 
-function TimelineCard({ item, card, showDescription, showTags, highlighted, gap, onHover, onEdit, onRemove }: CardProps) {
+function TimelineCard({ item, card, showDescription, showTags, highlighted, gap, onHover, onEdit, onRemove, onMenu }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { cardId: card.id },
@@ -84,6 +88,10 @@ function TimelineCard({ item, card, showDescription, showTags, highlighted, gap,
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
       {...dragProps(listeners, attributes, onEdit)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu(menuPoint(e));
+      }}
     >
       <span className="grip" aria-hidden="true">
         <Icon name="grip" />

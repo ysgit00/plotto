@@ -120,6 +120,7 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 .tl-name .inline-edit { gap: 8px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
+.shared-note { margin: 0; }
 
 .notice { margin: 0; padding: 8px 12px; border-left: 2px solid var(--text); background: var(--soft); }
 .notice.error { border-color: var(--danger); color: var(--danger); }

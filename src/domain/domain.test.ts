@@ -66,6 +66,22 @@ describe('project', () => {
     expect(P.duplicateTimeline(q, tid).timelines[1].name).toBe('타임라인 1 (사본 2)');
   });
 
+  it('새 카드로 분리: 그 배치만 새 카드로, 원본과 다른 배치는 그대로', () => {
+    const { p, a, tid } = setup();
+    let q = P.addTimeline(P.placeCard(P.placeCard(p, tid, a), tid, a), '대안');
+    q = P.placeCard(q, q.timelines[1].id, a);
+    const [first, second] = q.timelines[0].items;
+    const r = P.forkItem(q, tid, second.id);
+    const forked = r.timelines[0].items[1].cardId;
+    expect(forked).not.toBe(a);
+    expect(r.cards[forked]).toMatchObject({ title: '지도 발견 (사본)', description: q.cards[a].description });
+    expect(r.timelines[0].items[0]).toEqual(first);
+    expect(r.timelines[1].items[0].cardId).toBe(a);
+    expect(r.cards[a]).toEqual(q.cards[a]);
+    const s = P.forkItem(q, tid, first.id, { title: '고친 제목', description: '' });
+    expect(s.cards[s.timelines[0].items[0].cardId]).toMatchObject({ title: '고친 제목', description: '' });
+  });
+
   it('메모: 같으면 그대로, 비우면 지운다', () => {
     const { p } = setup();
     const q = P.setProjectMemo(p, '메모');
