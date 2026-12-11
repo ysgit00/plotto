@@ -10,6 +10,8 @@ const PATHS = {
   download: 'M8 2.5v8M4.5 7l3.5 3.5L11.5 7M2.5 13.5h11',
   settings: 'M2 4.5h12M2 11.5h12M10.5 2.5v4M5.5 9.5v4',
   filterOff: 'M2.5 3.5h11L9 8.5v4l-2 1.5v-5.5zM2 2l12 12',
+  copy: 'M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3',
+  memo: 'M3.5 1.5h9v13h-9zM5.5 5h5M5.5 8h5M5.5 11h3',
   search: 'M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M10.3 10.3l3.2 3.2',
 } as const;
 

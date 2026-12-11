@@ -18,10 +18,12 @@ type Props = {
   onManageTags: () => void;
   onEdit: (cardId: string) => void;
   onAdd: (cardId: string) => void;
+  /** 타임라인이 안 보일 때 (메모) */
+  addDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, addDisabled, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [unplacedOnly, setUnplacedOnly] = useState(false);
@@ -111,6 +113,7 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
               count={usage.get(c.id) ?? 0}
               onEdit={() => onEdit(c.id)}
               onAdd={() => onAdd(c.id)}
+              addDisabled={addDisabled}
               onHover={onHover}
             />
           ))}
@@ -125,10 +128,11 @@ type PoolCardProps = {
   count: number;
   onEdit: () => void;
   onAdd: () => void;
+  addDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
+function PoolCard({ card, count, onEdit, onAdd, addDisabled, onHover }: PoolCardProps) {
   const preview = card.kind === 'chapter' ? '' : toPlainText(card.description, '').replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
@@ -158,7 +162,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
           ×{count}
         </span>
       )}
-      <button type="button" className="icon-btn" aria-label="타임라인 끝에 추가" onClick={onAdd}>
+      <button type="button" className="icon-btn" aria-label="타임라인 끝에 추가" onClick={onAdd} disabled={addDisabled}>
         <Icon name="plus" />
       </button>
     </li>

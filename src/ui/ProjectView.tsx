@@ -18,12 +18,14 @@ import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
 import { CardEditor } from './CardEditor';
 import { CardPool } from './CardPool';
+import { ContextMenu } from './ContextMenu';
 import { cx } from './cx';
 import { downloadProject } from './download';
 import { isPoolDragId } from './dragProps';
 import { ExportView } from './ExportView';
 import { useStoredNumber, useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
+import { MemoPane } from './MemoPane';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
@@ -51,7 +53,10 @@ export function ProjectView({ project }: { project: Project }) {
   const [placedFromPool, setPlacedFromPool] = useState(false);
   const gapIndex = useDropGap(!!drag?.fromPool);
   const [pane, setPane] = useState<Pane>('timeline');
+  /** 오른쪽 영역: 타임라인 또는 메모 */
+  const [view, setView] = useState<'timeline' | 'memo'>('timeline');
   const [renamingTimeline, setRenamingTimeline] = useState(false);
+  const [tabMenu, setTabMenu] = useState<{ x: number; y: number } | null>(null);
   const [showDescription, setShowDescription] = useState(true);
   const [showTags, setShowTags] = useState(true);
   const [toast, showToast] = useToast();
@@ -109,6 +114,15 @@ export function ProjectView({ project }: { project: Project }) {
     const id = s.addTimeline(`타임라인 ${project.timelines.length + 1}`);
     if (!id) return;
     setActiveTid(id);
+    setView('timeline');
+    setRenamingTimeline(true);
+  };
+
+  const duplicateTimeline = () => {
+    const id = s.duplicateTimeline(timeline.id);
+    if (!id) return;
+    setActiveTid(id);
+    setView('timeline');
     setRenamingTimeline(true);
   };
 
@@ -143,7 +157,7 @@ export function ProjectView({ project }: { project: Project }) {
         <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(project)}>
           <Icon name="download" />
         </button>
-        <button type="button" className="primary" onClick={() => setExporting(true)}>
+        <button type="button" className="primary" onClick={() => setExporting(true)} disabled={view === 'memo'}>
           출력
         </button>
       </header>
@@ -168,28 +182,36 @@ export function ProjectView({ project }: { project: Project }) {
             onManageTags={() => setManagingTags(true)}
             onEdit={setEditing}
             onAdd={place}
+            addDisabled={view === 'memo'}
             onHover={setHoverCardId}
           />
           <section className="timeline-col">
             <nav className="tabs">
+              <button type="button" className="tab tab-memo" aria-pressed={view === 'memo'} aria-label="메모" title="메모" onClick={() => setView('memo')}>
+                <Icon name="memo" />
+              </button>
               {project.timelines.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   className="tab"
-                  aria-pressed={t.id === timeline.id}
+                  aria-pressed={view === 'timeline' && t.id === timeline.id}
                   onClick={() => {
                     setActiveTid(t.id);
+                    setView('timeline');
                     setRenamingTimeline(false);
                   }}
                   onDoubleClick={() => setRenamingTimeline(true)}
                   onContextMenu={(e) => {
-                    if (project.timelines.length < 2) return;
                     e.preventDefault();
                     setActiveTid(t.id);
-                    setDeletingTimeline(true);
+                    setView('timeline');
+                    setRenamingTimeline(false);
+                    // 키보드(메뉴 키)로 열면 좌표가 없으니 탭 아래에
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setTabMenu(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: r.left, y: r.bottom });
                   }}
-                  title="더블클릭: 이름 변경 · 우클릭: 삭제"
+                  title="더블클릭: 이름 변경 · 우클릭: 메뉴"
                 >
                   {t.name}
                 </button>
@@ -198,45 +220,55 @@ export function ProjectView({ project }: { project: Project }) {
                 <Icon name="plus" />
               </button>
             </nav>
-            <div className="pane timeline-pane" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
-              <div className="tl-frame">
-                <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
-                <header className="pane-header">
-                  <h2 className="tl-name">
-                    <InlineEdit
-                      value={timeline.name}
-                      label="타임라인 이름"
-                      editing={renamingTimeline}
-                      onEditingChange={setRenamingTimeline}
-                      onSave={(name) => s.renameTimeline(timeline.id, name)}
-                    />
-                  </h2>
-                  {project.timelines.length > 1 && (
-                    <button type="button" className="icon-btn tl-delete" aria-label="타임라인 삭제" title="타임라인 삭제" onClick={() => setDeletingTimeline(true)}>
-                      <Icon name="trash" />
-                    </button>
-                  )}
-                  <label className="switch push-right">
-                    태그
-                    <input type="checkbox" role="switch" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
-                  </label>
-                  <label className="switch">
-                    상세 설명
-                    <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
-                  </label>
-                </header>
-                <TimelineView
-                  showDescription={showDescription}
-                  showTags={showTags}
-                  timeline={timeline}
-                  cards={project.cards}
-                  highlightCardId={hoverCardId}
-                  gapIndex={gapIndex}
-                  onHover={setHoverCardId}
-                  onEdit={setEditing}
-                  onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
-                />
-              </div>
+            {/* 보기를 바꾸면 스크롤은 맨 위부터 */}
+            <div key={view} className={cx('pane', view === 'memo' ? 'memo-pane' : 'timeline-pane')}>
+              {view === 'memo' ? (
+                <MemoPane memo={project.memo ?? ''} onChange={s.setProjectMemo} />
+              ) : (
+                <div className="tl-frame" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
+                  <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
+                  <header className="pane-header">
+                    <h2 className="tl-name">
+                      <InlineEdit
+                        value={timeline.name}
+                        label="타임라인 이름"
+                        editing={renamingTimeline}
+                        onEditingChange={setRenamingTimeline}
+                        onSave={(name) => s.renameTimeline(timeline.id, name)}
+                      />
+                    </h2>
+                    <span className="tl-actions">
+                      <button type="button" className="icon-btn" aria-label="타임라인 복제" title="타임라인 복제" onClick={duplicateTimeline}>
+                        <Icon name="copy" />
+                      </button>
+                      {project.timelines.length > 1 && (
+                        <button type="button" className="icon-btn" aria-label="타임라인 삭제" title="타임라인 삭제" onClick={() => setDeletingTimeline(true)}>
+                          <Icon name="trash" />
+                        </button>
+                      )}
+                    </span>
+                    <label className="switch push-right">
+                      태그
+                      <input type="checkbox" role="switch" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
+                    </label>
+                    <label className="switch">
+                      상세 설명
+                      <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
+                    </label>
+                  </header>
+                  <TimelineView
+                    showDescription={showDescription}
+                    showTags={showTags}
+                    timeline={timeline}
+                    cards={project.cards}
+                    highlightCardId={hoverCardId}
+                    gapIndex={gapIndex}
+                    onHover={setHoverCardId}
+                    onEdit={setEditing}
+                    onRemove={(itemId) => s.removeItem(timeline.id, itemId)}
+                  />
+                </div>
+              )}
             </div>
           </section>
         </div>
@@ -283,6 +315,19 @@ export function ProjectView({ project }: { project: Project }) {
 
       {exporting && (
         <ExportView project={project} timelineId={timeline.id} onClose={() => setExporting(false)} />
+      )}
+
+      {tabMenu && (
+        <ContextMenu
+          x={tabMenu.x}
+          y={tabMenu.y}
+          onClose={() => setTabMenu(null)}
+          items={[
+            { label: '이름 변경', onSelect: () => setRenamingTimeline(true) },
+            { label: '복제', onSelect: duplicateTimeline },
+            { label: '삭제', danger: true, disabled: project.timelines.length < 2, onSelect: () => setDeletingTimeline(true) },
+          ]}
+        />
       )}
 
       {deletingTimeline && (

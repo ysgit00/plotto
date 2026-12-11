@@ -30,6 +30,12 @@ export function setProjectSummary(p: Project, summary: string): Project {
   return next ? { ...rest, summary: next } : rest;
 }
 
+export function setProjectMemo(p: Project, memo: string): Project {
+  if ((p.memo ?? '') === memo) return p;
+  const { memo: _old, ...rest } = p;
+  return memo ? { ...rest, memo } : rest;
+}
+
 // ── 카드 ────────────────────────────────────────────
 
 export function addCard(p: Project, fields: Omit<Card, 'id'>): Project {
@@ -74,6 +80,18 @@ export function addTimeline(p: Project, name: string): Project {
 
 export function renameTimeline(p: Project, timelineId: string, name: string): Project {
   return mapTimeline(p, timelineId, (t) => ({ ...t, name }));
+}
+
+/** 배치만 복사하고 카드는 공유한다. 원본 바로 뒤에 둔다 */
+export function duplicateTimeline(p: Project, timelineId: string): Project {
+  const i = p.timelines.findIndex((t) => t.id === timelineId);
+  if (i === -1) return p;
+  const src = p.timelines[i];
+  const names = new Set(p.timelines.map((t) => t.name));
+  let name = `${src.name} (사본)`;
+  for (let n = 2; names.has(name); n++) name = `${src.name} (사본 ${n})`;
+  const copy: Timeline = { id: newId(), name, items: src.items.map((it) => ({ id: newId(), cardId: it.cardId })) };
+  return { ...p, timelines: p.timelines.toSpliced(i + 1, 0, copy) };
 }
 
 /** 마지막 타임라인은 지우지 않는다 */

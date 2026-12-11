@@ -7,7 +7,7 @@ const cur = () => {
 };
 
 describe('undo/redo', () => {
-  beforeEach(() => useStore.setState({ projects: {}, currentProjectId: null, past: [], future: [] }));
+  beforeEach(() => useStore.setState({ projects: {}, currentProjectId: null, past: [], future: [], mergeKey: null }));
 
   it('편집을 되돌리고 다시 실행한다. version 은 계속 증가한다', () => {
     const s = useStore.getState();
@@ -39,5 +39,25 @@ describe('undo/redo', () => {
 
     s.openProject(null);
     expect(useStore.getState().past).toHaveLength(0);
+  });
+
+  it('같은 키로 이어지는 메모 편집은 되돌리기 한 칸이다', () => {
+    const s = useStore.getState();
+    s.createProject('p');
+    s.setProjectMemo('a', 'k1');
+    s.setProjectMemo('ab', 'k1');
+    s.setProjectMemo('abc', 'k1');
+    expect(useStore.getState().past).toHaveLength(1);
+
+    s.setProjectMemo('abcd', 'k2'); // 새 편집
+    expect(useStore.getState().past).toHaveLength(2);
+
+    s.undo();
+    expect(cur().memo).toBe('abc');
+    s.setProjectMemo('abcX', 'k2'); // 되돌린 뒤엔 같은 키여도 새 칸
+    expect(useStore.getState().past).toHaveLength(2);
+    s.undo();
+    s.undo();
+    expect(cur()).not.toHaveProperty('memo');
   });
 });

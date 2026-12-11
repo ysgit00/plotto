@@ -13,6 +13,8 @@ type State = {
   /** 되돌리기 기록 (저장 안 함) */
   past: Project[];
   future: Project[];
+  /** 직전 편집의 묶음 키: 같은 키로 이어지는 편집은 되돌리기 한 칸 */
+  mergeKey: string | null;
 };
 
 type Actions = {
@@ -22,6 +24,8 @@ type Actions = {
   deleteProject: (id: string) => void;
   renameProject: (name: string) => void;
   setProjectSummary: (summary: string) => void;
+  /** mergeKey 가 같은 연속 편집은 되돌리기 한 칸으로 묶는다 */
+  setProjectMemo: (memo: string, mergeKey?: string) => void;
 
   addCard: (fields: Omit<Card, 'id'>) => void;
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
@@ -30,6 +34,7 @@ type Actions = {
   deleteTag: (tag: string) => void;
 
   addTimeline: (name: string) => string | undefined;
+  duplicateTimeline: (tid: string) => string | undefined;
   renameTimeline: (timelineId: string, name: string) => void;
   deleteTimeline: (timelineId: string) => void;
   placeCard: (timelineId: string, cardId: string, index?: number) => void;
@@ -44,16 +49,18 @@ export const useStore = create<State & Actions>()(
   persist(
     (set, get) => {
       /** 현재 프로젝트에 domain 함수 적용 + version·updatedAt 갱신 */
-      const edit = (fn: (p: Project) => Project) =>
+      const edit = (fn: (p: Project) => Project, mergeKey?: string) =>
         set((s) => {
           const cur = s.currentProjectId ? s.projects[s.currentProjectId] : undefined;
           if (!cur) return s;
           const next = fn(cur);
           if (next === cur) return s;
+          const merge = mergeKey !== undefined && mergeKey === s.mergeKey;
           return {
             projects: { ...s.projects, [cur.id]: stamp(next, cur) },
-            past: [...s.past, cur].slice(-HISTORY_LIMIT),
+            past: merge ? s.past : [...s.past, cur].slice(-HISTORY_LIMIT),
             future: [],
+            mergeKey: mergeKey ?? null,
           };
         });
 
@@ -68,9 +75,10 @@ export const useStore = create<State & Actions>()(
             projects: { ...s.projects, [cur.id]: stamp(snap, cur) },
             [from]: s[from].slice(0, -1),
             [to]: [...s[to], cur],
+            mergeKey: null,
           };
         });
-      const fresh = { past: [], future: [] };
+      const fresh = { past: [], future: [], mergeKey: null };
 
       return {
         projects: {},
@@ -91,6 +99,7 @@ export const useStore = create<State & Actions>()(
           }),
         renameProject: (name) => edit((p) => P.renameProject(p, name)),
         setProjectSummary: (summary) => edit((p) => P.setProjectSummary(p, summary)),
+        setProjectMemo: (memo, mergeKey) => edit((p) => P.setProjectMemo(p, memo), mergeKey),
 
         addCard: (fields) => edit((p) => P.addCard(p, fields)),
         updateCard: (cardId, patch) => edit((p) => P.updateCard(p, cardId, patch)),
@@ -102,6 +111,13 @@ export const useStore = create<State & Actions>()(
           edit((p) => P.addTimeline(p, name));
           const { projects, currentProjectId } = get();
           return currentProjectId ? projects[currentProjectId]?.timelines.at(-1)?.id : undefined;
+        },
+        duplicateTimeline: (tid) => {
+          edit((p) => P.duplicateTimeline(p, tid));
+          const { projects, currentProjectId } = get();
+          const tls = currentProjectId ? projects[currentProjectId]?.timelines : undefined;
+          const i = tls?.findIndex((t) => t.id === tid) ?? -1;
+          return i === -1 ? undefined : tls?.[i + 1]?.id;
         },
         renameTimeline: (tid, name) => edit((p) => P.renameTimeline(p, tid, name)),
         deleteTimeline: (tid) => edit((p) => P.deleteTimeline(p, tid)),

@@ -71,7 +71,12 @@ export function importProjectFile(text: string): Project {
   });
 
   const project = createProject(p.name, typeof p.summary === 'string' ? p.summary : '');
-  return { ...project, cards, timelines: timelines.length ? timelines : project.timelines };
+  return {
+    ...project,
+    ...(typeof p.memo === 'string' && p.memo && { memo: p.memo }),
+    cards,
+    timelines: timelines.length ? timelines : project.timelines,
+  };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -54,6 +54,25 @@ describe('project', () => {
     expect(q.timelines.flatMap((t) => t.items.map((i) => i.cardId))).toEqual([b]);
   });
 
+  it('타임라인 복제: 배치만 새로, 카드는 공유, 원본 바로 뒤', () => {
+    const { p, a, b, tid } = setup();
+    let q = P.addTimeline(P.placeCard(P.placeCard(p, tid, a), tid, b), '대안');
+    q = P.duplicateTimeline(q, tid);
+    const [orig, copy] = q.timelines;
+    expect(q.timelines.map((t) => t.name)).toEqual(['타임라인 1', '타임라인 1 (사본)', '대안']);
+    expect(copy.items.map((i) => i.cardId)).toEqual([a, b]);
+    expect(copy.items.some((i) => orig.items.some((o) => o.id === i.id))).toBe(false);
+    expect(Object.keys(q.cards)).toHaveLength(2);
+    expect(P.duplicateTimeline(q, tid).timelines[1].name).toBe('타임라인 1 (사본 2)');
+  });
+
+  it('메모: 같으면 그대로, 비우면 지운다', () => {
+    const { p } = setup();
+    const q = P.setProjectMemo(p, '메모');
+    expect(P.setProjectMemo(q, '메모')).toBe(q);
+    expect(P.setProjectMemo(q, '')).not.toHaveProperty('memo');
+  });
+
   it('moveItem 은 순서를 바꾸고, 범위 밖이면 그대로 둔다', () => {
     const { p, a, b, tid } = setup();
     const q = P.placeCard(P.placeCard(p, tid, a), tid, b);
@@ -129,6 +148,24 @@ describe('markdown', () => {
   });
 });
 
+describe('heading', () => {
+  it('소제목 줄을 읽고 쓰며, 일반 줄의 ## 는 이스케이프', () => {
+    const lines: Line[] = [
+      { kind: 'heading', parts: [{ text: '인물' }] },
+      { kind: 'heading', parts: [] },
+      { kind: 'text', parts: [{ text: '## 글자' }] },
+    ];
+    const md = serializeLines(lines);
+    expect(md).toBe('## 인물\n##\n\\## 글자');
+    expect(parseLines(md)).toEqual(lines);
+    expect(toPlainText(md)).toBe('인물\n\n## 글자');
+    expect(parseMarkdown('## 인물\n설명')).toEqual([
+      { type: 'heading', parts: [{ text: '인물' }] },
+      { type: 'paragraph', lines: [[{ text: '설명' }]] },
+    ]);
+  });
+});
+
 describe('cardMatches', () => {
   const card = { id: 'x', title: 'Map 발견', description: '다락에서 **낡은** 지도', tags: ['복선'] };
   it.each([
@@ -184,6 +221,12 @@ describe('backup', () => {
     const { p } = setup();
     expect(importProjectFile(exportProjectFile(P.setProjectSummary(p, '바닷가 마을'))).summary).toBe('바닷가 마을');
     expect(importProjectFile(exportProjectFile(p))).not.toHaveProperty('summary');
+  });
+
+  it('메모도 함께 옮긴다', () => {
+    const { p } = setup();
+    expect(importProjectFile(exportProjectFile(P.setProjectMemo(p, '## 인물\n- 하나'))).memo).toBe('## 인물\n- 하나');
+    expect(importProjectFile(exportProjectFile(p))).not.toHaveProperty('memo');
   });
 
   it('타임라인이 없으면 하나 만든다', () => {

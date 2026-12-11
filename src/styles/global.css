@@ -116,7 +116,7 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 .tl-name { min-width: 0; }
 /* 타임라인 이름 옆 수정·삭제 아이콘은 붙여서 */
 .tl-frame > .pane-header .icon-btn { padding: 4px; }
-.tl-delete { margin-left: -14px; }
+.tl-actions { display: flex; margin-left: -14px; }
 .tl-name .inline-edit { gap: 8px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
@@ -182,6 +182,8 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 }
 .tab:hover:not(:disabled), .tab:focus-visible { color: var(--text); outline: none; }
 .tab[aria-pressed='true'], .tab[aria-pressed='true']:hover:not(:disabled) { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+/* 메모 탭: 타임라인 탭들과 간격으로 구분 */
+.tab.tab-memo { display: inline-flex; align-items: center; margin-right: 12px; } /* 아이콘만: 타임라인 탭들과 간격으로 구분 */
 
 .panes { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
 .pane { overflow-y: auto; padding: 16px; scrollbar-gutter: stable; } /* 스크롤바가 생겨도 너비 유지 */
@@ -206,7 +208,7 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 .tag-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* 타임라인: 선(::before)에 카드가 가지(::before)·점(::after)으로 달린다 */
-.timeline-pane {
+.timeline-pane, .memo-pane {
   flex: 1;
   /* 연회색 바탕 + 모눈 (함께 스크롤) */
   background:
@@ -371,6 +373,8 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .md ul, .md ol { padding-left: 20px; margin-bottom: 6px; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }
+.md :is(h2, h3) { margin: 12px 0 6px; font-size: 1.1rem; font-weight: 700; }
+.md :is(h2, h3):first-child { margin-top: 0; }
 .md blockquote { margin: 0 0 6px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
 .rte-body blockquote { margin: 0; } /* 편집기는 줄마다 blockquote 라 틈 없이 */
 
@@ -403,6 +407,10 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .tool-italic { font-style: italic; }
 .tool-strikeThrough { text-decoration: line-through; }
 .rte-body { min-height: 160px; max-height: 50vh; overflow-y: auto; padding: 8px 10px; outline: none; line-height: 1.5; white-space: pre-wrap; }
+.memo { max-width: 720px; margin: 0 auto; } /* 읽기 좋은 한 줄 길이로 고정 */
+.rte.fill { background: var(--bg); }
+.rte.fill .toolbar { position: sticky; top: -16px; z-index: 1; background: var(--bg); } /* pane 여백만큼 올려 맨 위에 붙인다 */
+.rte.fill .rte-body { min-height: 60vh; max-height: none; padding: 16px 20px; line-height: 1.7; }
 .rte-body[data-empty='true']::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; position: absolute; }
 
 /* ── 모달 ───────────────────────────── */
@@ -436,3 +444,11 @@ textarea.title-input { display: block; width: 100%; resize: none; overflow: hidd
   .pane-switch { display: flex; border-bottom: 1px solid var(--line); }
   .pane-switch .tab { flex: 1; }
 }
+
+/* 우클릭 메뉴 */
+.menu {
+  position: fixed; z-index: 100; display: grid; min-width: 140px; padding: 4px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.menu button { border: none; padding: 6px 10px; text-align: left; border-radius: 2px; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--hover); outline: none; }

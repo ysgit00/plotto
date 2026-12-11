@@ -7,8 +7,8 @@ import { cx } from './cx';
  * execCommand 는 deprecated 지만 대체 API 가 없고 주요 브라우저가 모두 지원한다.
  */
 
-/** quote 말고는 execCommand 이름 */
-type Command = 'bold' | 'italic' | 'strikeThrough' | 'insertUnorderedList' | 'insertOrderedList' | 'quote';
+/** quote·heading 말고는 execCommand 이름 */
+type Command = 'bold' | 'italic' | 'strikeThrough' | 'insertUnorderedList' | 'insertOrderedList' | 'quote' | 'heading';
 
 const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'bold', label: 'B', title: '굵게 (Ctrl+B)' },
@@ -17,16 +17,22 @@ const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'insertUnorderedList', label: '•', title: '불릿 목록 (Ctrl+Shift+8, 줄 앞에서 "- ")' },
   { cmd: 'insertOrderedList', label: '1.', title: '번호 목록 (Ctrl+Shift+7, 줄 앞에서 "1. ")' },
   { cmd: 'quote', label: '“', title: '인용 (줄 앞에서 "> ")' },
+  { cmd: 'heading', label: 'H', title: '소제목 (줄 앞에서 "## ")' },
 ];
 
-const inQuote = () => {
+/** formatBlock 으로 켜고 끄는 줄 서식 */
+const BLOCK_CMD: Partial<Record<Command, string>> = { quote: 'blockquote', heading: 'h2' };
+
+/** 커서가 tag 블록 안에 있나 */
+const inBlock = (tag: string) => {
   const node = document.getSelection()?.anchorNode;
   const el = node instanceof Element ? node : node?.parentElement;
-  return !!el?.closest('.rte-body blockquote');
+  return !!el?.closest(`.rte-body ${tag}`);
 };
 
 function exec(cmd: Command) {
-  if (cmd === 'quote') document.execCommand('formatBlock', false, inQuote() ? 'div' : 'blockquote');
+  const tag = BLOCK_CMD[cmd];
+  if (tag) document.execCommand('formatBlock', false, inBlock(tag) ? 'div' : tag);
   else document.execCommand(cmd);
 }
 
@@ -38,9 +44,18 @@ const SHORTCUTS: Record<string, Command> = {
   'shift+Digit7': 'insertOrderedList',
 };
 
-type Props = { value: string; onChange: (markdown: string) => void; label: string; placeholder?: string };
+type Props = {
+  value: string;
+  onChange: (markdown: string) => void;
+  label: string;
+  placeholder?: string;
+  /** 소제목 허용 (메모) */
+  headings?: boolean;
+  className?: string;
+};
 
-export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
+export function RichTextEditor({ value, onChange, label, placeholder, headings = false, className }: Props) {
+  const tools = headings ? TOOLS : TOOLS.filter((t) => t.cmd !== 'heading');
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Partial<Record<Command, boolean>>>({});
   const [empty, setEmpty] = useState(!value);
@@ -58,7 +73,7 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
     const update = () => {
       const sel = document.getSelection();
       if (!sel?.anchorNode || !ref.current?.contains(sel.anchorNode)) return;
-      setActive(Object.fromEntries(TOOLS.map((t) => [t.cmd, t.cmd === 'quote' ? inQuote() : document.queryCommandState(t.cmd)])));
+      setActive(Object.fromEntries(TOOLS.map((t) => [t.cmd, BLOCK_CMD[t.cmd] ? inBlock(BLOCK_CMD[t.cmd]!) : document.queryCommandState(t.cmd)])));
     };
     document.addEventListener('selectionchange', update);
     return () => document.removeEventListener('selectionchange', update);
@@ -87,16 +102,16 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
       }
       return;
     }
-    if (e.key === ' ' && ref.current && autoFormat(ref.current)) {
+    if (e.key === ' ' && ref.current && autoFormat(ref.current, headings)) {
       e.preventDefault();
       emit();
     }
   };
 
   return (
-    <div className="rte">
+    <div className={cx('rte', className)}>
       <div className="toolbar">
-        {TOOLS.map((t) => (
+        {tools.map((t) => (
           <button
             key={t.cmd}
             type="button"
@@ -131,8 +146,8 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
   );
 }
 
-/** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록, "> " → 인용. 바꿨으면 true */
-function autoFormat(root: HTMLElement): boolean {
+/** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록, "> " → 인용, "## " → 소제목. 바꿨으면 true */
+function autoFormat(root: HTMLElement, headings: boolean): boolean {
   const sel = document.getSelection();
   if (!sel?.isCollapsed || !sel.anchorNode || !root.contains(sel.anchorNode)) return false;
   const anchor = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode.parentElement;
@@ -155,7 +170,9 @@ function autoFormat(root: HTMLElement): boolean {
       ? 'insertOrderedList'
       : marker === '>'
         ? 'quote'
-        : null;
+        : marker === '##' && headings
+          ? 'heading'
+          : null;
   if (!cmd) return false;
 
   sel.removeAllRanges();
@@ -191,6 +208,13 @@ function linesToDom(lines: Line[]): DocumentFragment {
   // 이어지는 목록·인용 줄은 한 묶음 (인용은 줄마다 div)
   let list = null as HTMLElement | null;
   for (const { kind, parts } of lines) {
+    if (kind === 'heading') {
+      const h = document.createElement('h2');
+      h.append(parts.length ? inlineToDom(parts) : document.createElement('br'));
+      frag.append(h);
+      list = null;
+      continue;
+    }
     if (kind === 'text' || kind === 'quote') {
       const div = document.createElement('div');
       div.append(parts.length ? inlineToDom(parts) : document.createElement('br'));
@@ -264,6 +288,12 @@ function domToLines(root: HTMLElement): Line[] {
       startBlock(listKind === 'ordered' ? 'ordered' : 'bullet');
       kids();
       if (cur.parts.length) flush();
+    } else if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+      startBlock('heading');
+      kids();
+      // 빈 소제목의 <br> 이 이미 줄을 끝냈으면 다시 넣지 않는다
+      if (cur.kind === 'heading') flush();
+      cur.kind = plain;
     } else if (tag === 'BLOCKQUOTE') {
       startBlock('quote');
       node.childNodes.forEach((c) => walk(c, next, 'quote'));

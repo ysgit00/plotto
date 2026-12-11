@@ -15,6 +15,7 @@ export function Markdown({ source }: { source: string }) {
   return (
     <div className="md">
       {parseMarkdown(source).map((b, i) => {
+        if (b.type === 'heading') return <h3 key={i}>{renderInline(b.parts)}</h3>;
         if (b.type !== 'list') {
           const Block = b.type === 'quote' ? 'blockquote' : 'p';
           return (
