@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
 type ModalProps = {
@@ -14,8 +14,9 @@ type ModalProps = {
 export function Modal({ title, onClose, children, footer, headerExtra }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
+  // 내용의 크기 계산(useLayoutEffect)이 열린 뒤에 돌도록 layout 단계에서 연다.
   // showModal 은 첫 버튼(닫기)에 초점을 주므로 data-autofocus 칸으로 옮긴다
-  useEffect(() => {
+  useLayoutEffect(() => {
     ref.current?.showModal();
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
