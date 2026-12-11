@@ -91,7 +91,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 
 /* 스위치 (체크박스는 모두 스위치): 알약 트랙 + 둥근 손잡이, 꺼짐 흰 반투명 / 켜짐 검정 */
-label.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); cursor: pointer; user-select: none; transition: color 0.12s; }
+label.switch { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); cursor: pointer; user-select: none; transition: color 0.12s; }
 label.switch:hover, label.switch:has(:checked) { color: var(--text); }
 input[type='checkbox'] {
   appearance: none; flex: none; display: inline-grid; place-content: center start;
@@ -319,6 +319,7 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 /* 보관함: 설명 한 줄 미리보기, 배치 횟수(×N) */
 .card-preview { align-self: stretch; margin: 0; font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { flex: none; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.placed-dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
 .card .md { color: rgb(0 0 0 / 0.65); font-size: 0.92rem; line-height: 1.6; }
 
 /* 타임라인 챕터: 상자 없이 큰 점 + 크고 굵은 제목 */
@@ -457,3 +458,28 @@ textarea.title-input { display: block; width: 100%; resize: none; overflow: hidd
 .menu button.separated::before { content: ''; position: absolute; left: -4px; right: -4px; top: -5px; border-top: 1px solid var(--line); }
 .menu button { position: relative; border: none; padding: 6px 10px; text-align: left; border-radius: 2px; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--hover); outline: none; }
+
+/* 비교: 두 열 나란히, 열마다 따로 스크롤 */
+.panes[data-pool-hidden] { grid-template-columns: 1fr; }
+.panes[data-pool-hidden] > .pool { display: none; }
+.compare-pane { display: flex; flex-direction: column; overflow: hidden; }
+.compare-bar { flex: none; }
+.compare-bar .icon-btn { padding: 4px; }
+/* 비교 켜고 끄기: 스위치 옆 글자 버튼, 켜지면 채움 */
+.compare-btn { flex: none; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; color: var(--text); }
+.compare-btn:hover:not(:disabled) { color: var(--text); }
+.compare-btn[aria-pressed='true'], .compare-btn[aria-pressed='true']:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg); }
+.compare-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.compare-col { min-width: 0; overflow-y: auto; scrollbar-gutter: stable; }
+.compare-col > .pane-header { min-height: 32px; }
+select.tl-name { padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.card-no { display: inline-block; min-width: 1em; margin-right: 6px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.compare-badge { flex: none; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+/* 읽기 전용: 끌 수 없으니 손잡이 없이 */
+.card.is-static { cursor: pointer; }
+.card.is-static .grip { display: none; }
+@media (max-width: 720px) {
+  .compare-btn { display: none; }
+  .compare-cols { grid-template-columns: 1fr; }
+}

@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useState } from 'react';
-import { cardUsage, countByCard, SUMMARY_MAX } from '../domain/project';
+import { cardUsage, compareMarks, countByCard, SUMMARY_MAX } from '../domain/project';
 import { sortTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
@@ -43,11 +43,11 @@ export function ProjectView({ project }: { project: Project }) {
   const canUndo = useStore((st) => st.past.length > 0);
   const canRedo = useStore((st) => st.future.length > 0);
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
-  /** 카드 id, 또는 'new' / 'new-chapter' */
   // 카드 id 또는 'new' · 'new-chapter'. at = 타임라인에서 열었으면 그 배치 id
   const [editing, setEditingState] = useState<{ id: string; at?: string } | null>(null);
   const setEditing = (id: string | null, at?: string) => setEditingState(id ? { id, at } : null);
-  const [cardMenu, setCardMenu] = useState<{ itemId: string; cardId: string; x: number; y: number } | null>(null);
+  // readOnly = 비교 화면의 카드 (편집만)
+  const [cardMenu, setCardMenu] = useState<{ itemId: string; cardId: string; x: number; y: number; readOnly?: boolean } | null>(null);
   const [poolMenu, setPoolMenu] = useState<{ cardId: string; x: number; y: number } | null>(null);
   const [deletingCard, setDeletingCard] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -59,10 +59,14 @@ export function ProjectView({ project }: { project: Project }) {
   const [placedFromPool, setPlacedFromPool] = useState(false);
   const gapIndex = useDropGap(!!drag?.fromPool);
   const [pane, setPane] = useState<Pane>('timeline');
-  /** 오른쪽 영역: 타임라인 또는 메모 */
-  const [view, setView] = useState<'timeline' | 'memo'>('timeline');
+  /** 오른쪽 영역: 타임라인, 메모, 또는 두 타임라인 비교 */
+  const [view, setView] = useState<'timeline' | 'memo' | 'compare'>('timeline');
+  const [compareTid, setCompareTid] = useState<string | null>(null);
+  /** 비교하는 동안 보관함 접기 */
+  const [poolHidden, setPoolHidden] = useState(true);
   const [renamingTimeline, setRenamingTimeline] = useState(false);
-  const [tabMenu, setTabMenu] = useState<{ x: number; y: number } | null>(null);
+  // from = 우클릭 전에 보던 타임라인 ("이 타임라인과 비교" 의 왼쪽)
+  const [tabMenu, setTabMenu] = useState<{ x: number; y: number; from: string } | null>(null);
   const [showDescription, setShowDescription] = useState(true);
   const [showTags, setShowTags] = useState(true);
   const [toast, showToast] = useToast();
@@ -71,6 +75,10 @@ export function ProjectView({ project }: { project: Project }) {
 
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
   const tabIndex = project.timelines.indexOf(timeline);
+  const others = project.timelines.filter((t) => t.id !== timeline.id);
+  const compareTimeline = others.find((t) => t.id === compareTid) ?? others[0];
+  // 비교 상대가 사라지면(삭제·되돌리기) 타임라인 보기로
+  const shown = view === 'compare' && !compareTimeline ? 'timeline' : view;
   const counts = countByCard(timeline);
   const cards = Object.values(project.cards);
   const tagCount = tagCounts(project);
@@ -125,6 +133,35 @@ export function ProjectView({ project }: { project: Project }) {
     setRenamingTimeline(true);
   };
 
+  const startCompare = (left = timeline.id, right = (project.timelines[tabIndex + 1] ?? project.timelines[tabIndex - 1])?.id) => {
+    if (!right || right === left) return;
+    setActiveTid(left);
+    setCompareTid(right);
+    setPoolHidden(true);
+    setView('compare');
+  };
+
+  const selectTimeline = (tid: string) => {
+    // 비교 중 오른쪽 타임라인을 왼쪽으로 고르면 서로 바꾼다
+    if (shown === 'compare' && tid === compareTimeline?.id) setCompareTid(timeline.id);
+    setActiveTid(tid);
+    setView((v) => (v === 'memo' ? 'timeline' : v));
+    setRenamingTimeline(false);
+  };
+
+  const switches = (
+    <>
+      <label className="switch push-right">
+        태그
+        <input type="checkbox" role="switch" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
+      </label>
+      <label className="switch">
+        상세 설명
+        <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
+      </label>
+    </>
+  );
+
   const duplicateTimeline = () => {
     const id = s.duplicateTimeline(timeline.id);
     if (!id) return;
@@ -164,7 +201,7 @@ export function ProjectView({ project }: { project: Project }) {
         <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(project)}>
           <Icon name="download" />
         </button>
-        <button type="button" className="primary" onClick={() => setExporting(true)} disabled={view === 'memo'}>
+        <button type="button" className="primary" onClick={() => setExporting(true)} disabled={shown === 'memo'}>
           출력
         </button>
       </header>
@@ -179,7 +216,7 @@ export function ProjectView({ project }: { project: Project }) {
       </nav>
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
-        <div className="panes" data-pane={pane}>
+        <div className="panes" data-pane={pane} data-pool-hidden={(shown === 'compare' && poolHidden) || undefined}>
           <CardPool
             cards={cards}
             tags={tags}
@@ -190,34 +227,87 @@ export function ProjectView({ project }: { project: Project }) {
             onEdit={(id) => setEditing(id)}
             onAdd={place}
             onMenu={(cardId, at) => setPoolMenu({ cardId, ...at })}
-            addDisabled={view === 'memo'}
+            placeDisabled={shown !== 'timeline'}
             onHover={setHoverCardId}
           />
           <section className="timeline-col">
             <TimelineTabs
               timelines={project.timelines}
-              activeId={view === 'timeline' ? timeline.id : null}
-              memoOpen={view === 'memo'}
+              activeId={shown === 'memo' ? null : timeline.id}
+              memoOpen={shown === 'memo'}
               onMemo={() => setView('memo')}
-              onSelect={(tid) => {
-                setActiveTid(tid);
-                setView('timeline');
-                setRenamingTimeline(false);
-              }}
+              onSelect={selectTimeline}
               onRename={() => setRenamingTimeline(true)}
               onMenu={(tid, at) => {
-                setActiveTid(tid);
-                setView('timeline');
-                setRenamingTimeline(false);
-                setTabMenu(at);
+                setTabMenu({ ...at, from: timeline.id });
+                selectTimeline(tid);
               }}
               onMove={s.moveTimeline}
               onAdd={addTimeline}
             />
             {/* 보기를 바꾸면 스크롤은 맨 위부터 */}
-            <div key={view} className={cx('pane', view === 'memo' ? 'memo-pane' : 'timeline-pane')}>
-              {view === 'memo' ? (
+            <div key={shown} className={cx('pane', shown === 'memo' ? 'memo-pane' : 'timeline-pane', shown === 'compare' && 'compare-pane')}>
+              {shown === 'memo' ? (
                 <MemoPane memo={project.memo ?? ''} onChange={s.setProjectMemo} />
+              ) : shown === 'compare' && compareTimeline ? (
+                <>
+                  <header className="pane-header compare-bar">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-pressed={!poolHidden}
+                      aria-label="보관함 보기"
+                      title={poolHidden ? '보관함 보기' : '보관함 접기'}
+                      onClick={() => setPoolHidden((h) => !h)}
+                    >
+                      <Icon name="sidebar" />
+                    </button>
+                    {switches}
+                    <button type="button" className="compare-btn" aria-pressed title="비교 닫기" onClick={() => setView('timeline')}>
+                      비교
+                    </button>
+                  </header>
+                  <div className="compare-cols">
+                    {[timeline, compareTimeline].map((t, i) => (
+                      <section key={i} className="compare-col">
+                        <header className="pane-header">
+                          {i === 0 ? (
+                            <h2 className="tl-name">
+                              <InlineEdit
+                                value={t.name}
+                                label="타임라인 이름"
+                                editing={renamingTimeline}
+                                onEditingChange={setRenamingTimeline}
+                                onSave={(name) => s.renameTimeline(t.id, name)}
+                              />
+                            </h2>
+                          ) : (
+                            <select className="tl-name" aria-label="비교할 타임라인" value={t.id} onChange={(e) => setCompareTid(e.target.value)}>
+                              {others.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  {o.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </header>
+                        <TimelineView
+                          showDescription={showDescription}
+                          showTags={showTags}
+                          timeline={t}
+                          cards={project.cards}
+                          highlightCardId={hoverCardId}
+                          gapIndex={null}
+                          onHover={setHoverCardId}
+                          onEdit={(cardId) => setEditing(cardId)}
+                          onMenu={(itemId, cardId, at) => setCardMenu({ itemId, cardId, ...at, readOnly: true })}
+                          marks={compareMarks(project, t, i === 0 ? compareTimeline : timeline)}
+                          compareName={(i === 0 ? compareTimeline : timeline).name}
+                        />
+                      </section>
+                    ))}
+                  </div>
+                </>
               ) : (
                 <div className="tl-frame" style={{ '--tl-w': `${cardWidth}px` } as React.CSSProperties}>
                   <WidthHandle width={cardWidth} min={360} max={1400} defaultWidth={DEFAULT_CARD_WIDTH} onChange={setCardWidth} />
@@ -241,14 +331,12 @@ export function ProjectView({ project }: { project: Project }) {
                         </button>
                       )}
                     </span>
-                    <label className="switch push-right">
-                      태그
-                      <input type="checkbox" role="switch" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
-                    </label>
-                    <label className="switch">
-                      상세 설명
-                      <input type="checkbox" role="switch" checked={showDescription} onChange={(e) => setShowDescription(e.target.checked)} />
-                    </label>
+                    {switches}
+                    {project.timelines.length > 1 && (
+                      <button type="button" className="compare-btn" aria-pressed={false} title="다른 타임라인과 나란히 비교" onClick={() => startCompare()}>
+                        비교
+                      </button>
+                    )}
                   </header>
                   <TimelineView
                     showDescription={showDescription}
@@ -328,6 +416,7 @@ export function ProjectView({ project }: { project: Project }) {
           items={[
             { label: '이름 변경', onSelect: () => setRenamingTimeline(true) },
             { label: '복제', onSelect: duplicateTimeline },
+            { label: '이 타임라인과 비교', disabled: tabMenu.from === timeline.id, onSelect: () => startCompare(tabMenu.from, timeline.id) },
             { label: '왼쪽으로 이동', disabled: tabIndex === 0, onSelect: () => s.moveTimeline(tabIndex, tabIndex - 1) },
             { label: '오른쪽으로 이동', disabled: tabIndex === project.timelines.length - 1, onSelect: () => s.moveTimeline(tabIndex, tabIndex + 1) },
             { label: '삭제', danger: true, separated: true, disabled: project.timelines.length < 2, onSelect: () => setDeletingTimeline(true) },
@@ -340,17 +429,21 @@ export function ProjectView({ project }: { project: Project }) {
           x={cardMenu.x}
           y={cardMenu.y}
           onClose={() => setCardMenu(null)}
-          items={[
-            { label: '편집', onSelect: () => setEditing(cardMenu.cardId, cardMenu.itemId) },
-            {
-              label: '새 카드로 분리',
-              onSelect: () => {
-                const id = s.forkItem(timeline.id, cardMenu.itemId);
-                if (id) setEditing(id, cardMenu.itemId);
-              },
-            },
-            { label: '타임라인에서 빼기', onSelect: () => s.removeItem(timeline.id, cardMenu.itemId) },
-          ]}
+          items={
+            cardMenu.readOnly
+              ? [{ label: '편집', onSelect: () => setEditing(cardMenu.cardId) }]
+              : [
+                  { label: '편집', onSelect: () => setEditing(cardMenu.cardId, cardMenu.itemId) },
+                  {
+                    label: '새 카드로 분리',
+                    onSelect: () => {
+                      const id = s.forkItem(timeline.id, cardMenu.itemId);
+                      if (id) setEditing(id, cardMenu.itemId);
+                    },
+                  },
+                  { label: '타임라인에서 빼기', onSelect: () => s.removeItem(timeline.id, cardMenu.itemId) },
+                ]
+          }
         />
       )}
 
@@ -361,7 +454,7 @@ export function ProjectView({ project }: { project: Project }) {
           onClose={() => setPoolMenu(null)}
           items={[
             { label: '편집', onSelect: () => setEditing(poolMenu.cardId) },
-            { label: '타임라인에 추가', disabled: view === 'memo', onSelect: () => place(poolMenu.cardId) },
+            { label: '타임라인에 추가', disabled: shown !== 'timeline', onSelect: () => place(poolMenu.cardId) },
             {
               label: '복제',
               onSelect: () => {

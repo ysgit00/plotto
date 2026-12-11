@@ -21,11 +21,11 @@ type Props = {
   onAdd: (cardId: string) => void;
   onMenu: (cardId: string, at: { x: number; y: number }) => void;
   /** 타임라인이 안 보일 때 (메모) */
-  addDisabled: boolean;
+  placeDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, onMenu, addDisabled, onHover }: Props) {
+export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags, onEdit, onAdd, onMenu, placeDisabled, onHover }: Props) {
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [unplacedOnly, setUnplacedOnly] = useState(false);
@@ -116,7 +116,7 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
               onEdit={() => onEdit(c.id)}
               onAdd={() => onAdd(c.id)}
               onMenu={(at) => onMenu(c.id, at)}
-              addDisabled={addDisabled}
+              placeDisabled={placeDisabled}
               onHover={onHover}
             />
           ))}
@@ -132,15 +132,16 @@ type PoolCardProps = {
   onEdit: () => void;
   onAdd: () => void;
   onMenu: (at: { x: number; y: number }) => void;
-  addDisabled: boolean;
+  placeDisabled: boolean;
   onHover: (cardId: string | null) => void;
 };
 
-function PoolCard({ card, count, onEdit, onAdd, onMenu, addDisabled, onHover }: PoolCardProps) {
+function PoolCard({ card, count, onEdit, onAdd, onMenu, placeDisabled, onHover }: PoolCardProps) {
   const preview = card.kind === 'chapter' ? '' : toPlainText(card.description, '').replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
     data: { cardId: card.id },
+    disabled: placeDisabled, // 놓을 타임라인이 화면에 없을 때 (메모·비교)
   });
 
   return (
@@ -149,7 +150,7 @@ function PoolCard({ card, count, onEdit, onAdd, onMenu, addDisabled, onHover }: 
       className={cx('card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging')}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
-      {...dragProps(listeners, attributes, onEdit)}
+      {...dragProps(listeners, placeDisabled ? { ...attributes, 'aria-disabled': false } : attributes, onEdit)}
       onContextMenu={(e) => {
         e.preventDefault();
         if (!isTouchContextMenu(e)) onMenu(menuPoint(e));
@@ -165,12 +166,19 @@ function PoolCard({ card, count, onEdit, onAdd, onMenu, addDisabled, onHover }: 
         <CardTags tags={card.tags} />
         {preview && <p className="card-preview">{preview}</p>}
       </div>
-      {count > 0 && (
-        <span className="count" title="배치 횟수">
-          ×{count}
+      {/* 지금 타임라인에 놓였으면 점, 같은 카드를 여러 번 놓았을 때만 횟수 */}
+      {count === 1 && (
+        <span className="placed-dot">
+          <span className="sr-only">배치됨</span>
         </span>
       )}
-      <button type="button" className="icon-btn" aria-label="타임라인 끝에 추가" onClick={onAdd} disabled={addDisabled}>
+      {count > 1 && (
+        <span className="count">
+          ×{count}
+          <span className="sr-only">번 배치됨</span>
+        </span>
+      )}
+      <button type="button" className="icon-btn" aria-label="타임라인 끝에 추가" onClick={onAdd} disabled={placeDisabled}>
         <Icon name="plus" />
       </button>
     </li>

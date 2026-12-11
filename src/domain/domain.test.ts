@@ -100,6 +100,23 @@ describe('project', () => {
     expect(P.moveTimeline(q, 0, 5)).toBe(q);
   });
 
+  it('비교 표시: 번호는 양쪽에 있는 카드만(챕터 제외), 상대편 번호, 한쪽에만', () => {
+    const { p, a, b, tid } = setup();
+    let q = P.addCard(p, { title: '1막', description: '', kind: 'chapter' });
+    const ch = Object.keys(q.cards)[2];
+    q = P.addTimeline(q, 'B');
+    const tid2 = q.timelines[1].id;
+    for (const c of [ch, a, b]) q = P.placeCard(q, tid, c);
+    q = P.placeCard(q, tid2, a);
+    const [t1, t2] = q.timelines;
+    const m = P.compareMarks(q, t1, t2);
+    expect(t1.items.map((i) => m.get(i.id))).toEqual([
+      { no: undefined, otherNo: undefined, only: true },
+      { no: 1, otherNo: 1, only: false },
+      { no: undefined, otherNo: undefined, only: true },
+    ]);
+  });
+
   it('메모: 같으면 그대로, 비우면 지운다', () => {
     const { p } = setup();
     const q = P.setProjectMemo(p, '메모');

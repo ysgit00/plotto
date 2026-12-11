@@ -134,6 +134,35 @@ export function placeCard(p: Project, timelineId: string, cardId: string, index?
   });
 }
 
+export type CompareMark = {
+  /** 양쪽에 다 있는 카드 중 몇 번째인지 (챕터 제외) */
+  no?: number;
+  /** 상대편에서 같은 카드의 첫 번호 */
+  otherNo?: number;
+  /** 상대편에 없는 카드 */
+  only: boolean;
+};
+
+/** 두 타임라인 비교: 배치 id → 표시 정보. 번호는 양쪽에 다 있는 카드에만 매겨 순서 차이만 드러낸다 */
+export function compareMarks(p: Project, a: Timeline, b: Timeline): Map<string, CompareMark> {
+  const inA = new Set(a.items.map((i) => i.cardId));
+  const inB = new Set(b.items.map((i) => i.cardId));
+  const numbered = (t: Timeline, other: Set<string>) => {
+    const firstNo = new Map<string, number>();
+    const noByItem = new Map<string, number>();
+    let n = 0;
+    for (const it of t.items) {
+      if (p.cards[it.cardId]?.kind === 'chapter' || !other.has(it.cardId)) continue;
+      noByItem.set(it.id, ++n);
+      if (!firstNo.has(it.cardId)) firstNo.set(it.cardId, n);
+    }
+    return { firstNo, noByItem };
+  };
+  const mine = numbered(a, inB).noByItem;
+  const theirs = numbered(b, inA).firstNo;
+  return new Map(a.items.map((it) => [it.id, { no: mine.get(it.id), otherNo: theirs.get(it.cardId), only: !inB.has(it.cardId) }]));
+}
+
 export function moveTimeline(p: Project, from: number, to: number): Project {
   const n = p.timelines.length;
   if (from === to || from < 0 || to < 0 || from >= n || to >= n) return p;
