@@ -1,5 +1,10 @@
-import { backupFileName, exportProjectFile } from '../domain/backup';
+import { exportProjectFile } from '../domain/backup';
 import type { Project } from '../domain/types';
+
+/** 파일 이름에 못 쓰는 문자는 _ 로, 비면 fallback */
+export function safeFileName(name: string, fallback: string): string {
+  return name.replace(/[\\/:*?"<>|]/g, '_').trim() || fallback;
+}
 
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -11,6 +16,6 @@ export function downloadBlob(blob: Blob, fileName: string) {
 }
 
 export function downloadProject(p: Project) {
-  downloadBlob(new Blob([exportProjectFile(p)], { type: 'application/json' }), backupFileName(p));
+  const blob = new Blob([exportProjectFile(p)], { type: 'application/json' });
+  downloadBlob(blob, `${safeFileName(p.name, 'project')}.plotto.json`);
 }
-

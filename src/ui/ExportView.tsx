@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { exportTimeline, type ExportOptions } from '../domain/exportText';
 import type { Project } from '../domain/types';
-import { safeFileName } from '../domain/backup';
-import { downloadBlob } from './download';
+import { downloadBlob, safeFileName } from './download';
 import { Modal } from './Modal';
 import { captureTimeline } from './timelineImage';
 

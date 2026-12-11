@@ -8,7 +8,6 @@ import { TagInput } from './TagInput';
 type Props = {
   /** 없으면 새 카드 */
   card?: Card;
-  /** 새 카드일 때 기본 종류 */
   initialKind?: Card['kind'];
   usage: CardUsage[];
   tagSuggestions: string[];

@@ -11,20 +11,23 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { cardUsage, countByCard, SUMMARY_MAX } from '../domain/project';
-import { allTags, tagCounts } from '../domain/tags';
+import { sortTags, tagCounts } from '../domain/tags';
 import type { Project } from '../domain/types';
 import { useStore } from '../store/useStore';
 import { CardEditor } from './CardEditor';
-import { CardPool, POOL_PREFIX } from './CardPool';
+import { CardPool } from './CardPool';
+import { cx } from './cx';
 import { downloadProject } from './download';
+import { isPoolDragId } from './dragProps';
 import { ExportView } from './ExportView';
 import { useStoredNumber, useToast, useUndoShortcuts } from './hooks';
 import { InlineEdit } from './InlineEdit';
 import { ConfirmDialog } from './Modal';
 import { TagManager } from './TagManager';
 import { TIMELINE_DROP_ID, TimelineView } from './TimelineView';
+import { useDropGap } from './useDropGap';
 import { WidthHandle } from './WidthHandle';
 import { Icon } from './Icon';
 
@@ -32,7 +35,10 @@ type Pane = 'pool' | 'timeline';
 const DEFAULT_CARD_WIDTH = 720;
 
 export function ProjectView({ project }: { project: Project }) {
-  const s = useStore();
+  // 액션은 바뀌지 않으므로 구독 없이, 되돌리기 가능 여부만 구독
+  const s = useStore.getState();
+  const canUndo = useStore((st) => st.past.length > 0);
+  const canRedo = useStore((st) => st.future.length > 0);
   const [activeTid, setActiveTid] = useState(project.timelines[0]?.id ?? '');
   /** 카드 id, 또는 'new' / 'new-chapter' */
   const [editing, setEditing] = useState<string | null>(null);
@@ -40,11 +46,10 @@ export function ProjectView({ project }: { project: Project }) {
   const [managingTags, setManagingTags] = useState(false);
   const [deletingTimeline, setDeletingTimeline] = useState(false);
   const [hoverCardId, setHoverCardId] = useState<string | null>(null);
-  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ cardId: string; fromPool: boolean } | null>(null);
   // 보관함 카드를 놓았을 땐 보관함으로 돌아가는 애니메이션을 끈다
   const [placedFromPool, setPlacedFromPool] = useState(false);
-  const [gapIndex, setGapIndex] = useState<number | null>(null);
-  const [draggingFromPool, setDraggingFromPool] = useState(false);
+  const gapIndex = useDropGap(!!drag?.fromPool);
   const [pane, setPane] = useState<Pane>('timeline');
   const [renamingTimeline, setRenamingTimeline] = useState(false);
   const [showDescription, setShowDescription] = useState(true);
@@ -56,7 +61,8 @@ export function ProjectView({ project }: { project: Project }) {
   const timeline = project.timelines.find((t) => t.id === activeTid) ?? project.timelines[0];
   const counts = countByCard(timeline);
   const cards = Object.values(project.cards);
-  const tags = allTags(project);
+  const tagCount = tagCounts(project);
+  const tags = sortTags(tagCount);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -72,53 +78,26 @@ export function ProjectView({ project }: { project: Project }) {
     if (existing !== -1 && project.cards[cardId]?.kind !== 'chapter') showToast(`이미 ${existing + 1}번째에 있는 카드입니다`);
   };
 
-  const onDragStart = (e: DragStartEvent) => {
-    setDraggingCardId((e.active.data.current?.cardId as string) ?? null);
-    setDraggingFromPool(String(e.active.id).startsWith(POOL_PREFIX));
-  };
-
-  // 보관함 카드를 끄는 동안 포인터 위치로 들어갈 자리 계산 (스크롤에도 갱신)
-  useEffect(() => {
-    if (!draggingFromPool) return;
-    let last: { x: number; y: number } | null = null;
-    const update = () => last && setGapIndex(gapIndexAt(last.x, last.y));
-    const onMove = (e: PointerEvent | TouchEvent) => {
-      const pt = 'touches' in e ? e.touches[0] : e;
-      if (!pt) return;
-      last = { x: pt.clientX, y: pt.clientY };
-      update();
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('touchmove', onMove);
-    window.addEventListener('scroll', update, true);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('scroll', update, true);
-    };
-  }, [draggingFromPool]);
-
-  const resetDrag = () => {
-    setDraggingCardId(null);
-    setDraggingFromPool(false);
-    setGapIndex(null);
+  const onDragStart = ({ active }: DragStartEvent) => {
+    setDrag({ cardId: active.data.current?.cardId as string, fromPool: isPoolDragId(active.id) });
   };
 
   const onDragCancel = () => {
-    resetDrag();
+    setDrag(null);
     setPlacedFromPool(false);
   };
 
   const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
-    resetDrag();
-    setPlacedFromPool(String(active.id).startsWith(POOL_PREFIX) && (gapIndex !== null || (!!over && activatorEvent instanceof KeyboardEvent)));
+    setDrag(null);
+    const fromPool = isPoolDragId(active.id);
+    // 보관함 카드: 포인터는 타임라인 안에서 놓을 때만, 키보드는 over 기준
+    const poolDrop = fromPool && (gapIndex !== null || (!!over && activatorEvent instanceof KeyboardEvent));
+    setPlacedFromPool(poolDrop);
     if (!over) return;
     const overIndex = over.id === TIMELINE_DROP_ID ? undefined : timeline.items.findIndex((i) => i.id === over.id);
 
-    if (String(active.id).startsWith(POOL_PREFIX)) {
-      // 포인터는 타임라인 안에서 놓을 때만, 키보드는 over 기준
-      if (gapIndex === null && !(activatorEvent instanceof KeyboardEvent)) return;
-      place(active.data.current?.cardId as string, gapIndex ?? (overIndex === -1 ? undefined : overIndex));
+    if (fromPool) {
+      if (poolDrop) place(active.data.current?.cardId as string, gapIndex ?? (overIndex === -1 ? undefined : overIndex));
       return;
     }
     const from = timeline.items.findIndex((i) => i.id === active.id);
@@ -134,7 +113,7 @@ export function ProjectView({ project }: { project: Project }) {
   };
 
   const editingCard = editing ? project.cards[editing] : undefined;
-  const draggingCard = draggingCardId ? project.cards[draggingCardId] : undefined;
+  const draggingCard = drag ? project.cards[drag.cardId] : undefined;
 
   return (
     <div className="project">
@@ -155,10 +134,10 @@ export function ProjectView({ project }: { project: Project }) {
             onSave={s.setProjectSummary}
           />
         </div>
-        <button type="button" className="icon-btn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)" onClick={s.undo} disabled={!s.past.length}>
+        <button type="button" className="icon-btn" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)" onClick={s.undo} disabled={!canUndo}>
           <Icon name="undo" />
         </button>
-        <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!s.future.length}>
+        <button type="button" className="icon-btn" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" onClick={s.redo} disabled={!canRedo}>
           <Icon name="redo" />
         </button>
         <button type="button" className="icon-btn" aria-label="백업 파일 내려받기" title="백업 파일 내려받기" onClick={() => downloadProject(project)}>
@@ -170,10 +149,10 @@ export function ProjectView({ project }: { project: Project }) {
       </header>
 
       <nav className="pane-switch">
-        <button type="button" className={pane === 'pool' ? 'tab is-active' : 'tab'} onClick={() => setPane('pool')}>
+        <button type="button" className="tab" aria-pressed={pane === 'pool'} onClick={() => setPane('pool')}>
           보관함 ({cards.length})
         </button>
-        <button type="button" className={pane === 'timeline' ? 'tab is-active' : 'tab'} onClick={() => setPane('timeline')}>
+        <button type="button" className="tab" aria-pressed={pane === 'timeline'} onClick={() => setPane('timeline')}>
           타임라인 ({timeline.items.length})
         </button>
       </nav>
@@ -197,7 +176,8 @@ export function ProjectView({ project }: { project: Project }) {
                 <button
                   key={t.id}
                   type="button"
-                  className={t.id === timeline.id ? 'tab is-active' : 'tab'}
+                  className="tab"
+                  aria-pressed={t.id === timeline.id}
                   onClick={() => {
                     setActiveTid(t.id);
                     setRenamingTimeline(false);
@@ -262,7 +242,7 @@ export function ProjectView({ project }: { project: Project }) {
         </div>
         <DragOverlay dropAnimation={placedFromPool ? null : undefined}>
           {draggingCard && (
-            <div className={['card', 'overlay', draggingCard.kind === 'chapter' && 'is-chapter'].filter(Boolean).join(' ')}>
+            <div className={cx('card', 'overlay', draggingCard.kind === 'chapter' && 'is-chapter')}>
               <span className="card-title">{draggingCard.title || '(제목 없음)'}</span>
             </div>
           )}
@@ -294,7 +274,7 @@ export function ProjectView({ project }: { project: Project }) {
       {managingTags && (
         <TagManager
           tags={tags}
-          counts={tagCounts(project)}
+          counts={tagCount}
           onRename={s.renameTag}
           onDelete={s.deleteTag}
           onClose={() => setManagingTags(false)}
@@ -321,20 +301,4 @@ export function ProjectView({ project }: { project: Project }) {
       )}
     </div>
   );
-}
-
-/** 포인터 위치에 들어갈 자리 (카드 중심선 기준, 밖이면 null). transform 무관하게 offsetTop 사용 */
-function gapIndexAt(x: number, y: number): number | null {
-  const pane = document.querySelector<HTMLElement>('.timeline-pane');
-  const list = pane?.querySelector<HTMLElement>('.timeline');
-  if (!pane || !list) return null;
-  const r = pane.getBoundingClientRect();
-  if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
-  const top = list.getBoundingClientRect().top;
-  let i = 0;
-  for (const el of list.querySelectorAll<HTMLElement>(':scope > .card')) {
-    if (y - top < el.offsetTop + el.offsetHeight / 2) break;
-    i++;
-  }
-  return i;
 }

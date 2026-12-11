@@ -1,3 +1,4 @@
+import { cx } from './cx';
 import { Icon } from './Icon';
 
 type Props = {
@@ -8,7 +9,7 @@ type Props = {
 };
 
 export function Tag({ name, active, onClick, onRemove }: Props) {
-  const cls = `chip${active ? ' is-active' : ''}`;
+  const cls = cx('chip', active && 'is-active');
   const body = (
     <>
       #{name}

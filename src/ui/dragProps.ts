@@ -1,7 +1,11 @@
-import type { DraggableAttributes, useDraggable } from '@dnd-kit/core';
+import type { DraggableAttributes, UniqueIdentifier, useDraggable } from '@dnd-kit/core';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 type Listeners = ReturnType<typeof useDraggable>['listeners'];
+
+/** 보관함 카드의 드래그 id 앞머리 (타임라인 배치 id 와 구분) */
+export const POOL_PREFIX = 'pool:';
+export const isPoolDragId = (id: UniqueIdentifier) => String(id).startsWith(POOL_PREFIX);
 
 /** 누른 곳 (끌고 나서 오는 클릭을 거르려고) */
 let downAt = { x: 0, y: 0 };

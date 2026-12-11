@@ -12,9 +12,8 @@ export function tagCounts(p: Project): Map<string, number> {
   return count;
 }
 
-/** 모든 태그 (많이 쓴 순, 같으면 이름순) */
-export function allTags(p: Project): string[] {
-  const count = tagCounts(p);
+/** tagCounts 의 태그를 많이 쓴 순, 같으면 이름순으로 */
+export function sortTags(count: Map<string, number>): string[] {
   return [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || a.localeCompare(b));
 }
 

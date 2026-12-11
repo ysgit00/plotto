@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { toPlainText } from '../domain/markdown';
 import { cardMatches } from '../domain/project';
 import type { Card } from '../domain/types';
+import { cx } from './cx';
 import { CardTags, Tag } from './Tag';
 import { Icon } from './Icon';
-import { dragProps } from './dragProps';
+import { dragProps, POOL_PREFIX } from './dragProps';
 
-export const POOL_PREFIX = 'pool:';
 
 type Props = {
   cards: Card[];
@@ -27,7 +27,6 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
   const [unplacedOnly, setUnplacedOnly] = useState(false);
   // 필터 태그가 사라지면 자동 해제
   const active = filter && tags.includes(filter) ? filter : null;
-  // 범위(전체/미배치) 안에서 검색·태그로 거르기
   const scope = unplacedOnly ? cards.filter((c) => !usage.get(c.id)) : cards;
   const shown = scope.filter((c) => (!active || c.tags?.includes(active)) && cardMatches(c, query));
   const filtering = shown.length !== scope.length;
@@ -89,15 +88,10 @@ export function CardPool({ cards, tags, usage, onNew, onNewChapter, onManageTags
       )}
       {cards.length > 0 && (
         <div className="pool-scope" role="group" aria-label="보관함 범위">
-          <button type="button" className={unplacedOnly ? 'tab' : 'tab is-active'} aria-pressed={!unplacedOnly} onClick={() => setUnplacedOnly(false)}>
+          <button type="button" className="tab" aria-pressed={!unplacedOnly} onClick={() => setUnplacedOnly(false)}>
             전체
           </button>
-          <button
-            type="button"
-            className={unplacedOnly ? 'tab is-active' : 'tab'}
-            aria-pressed={unplacedOnly}
-            onClick={() => setUnplacedOnly(true)}
-          >
+          <button type="button" className="tab" aria-pressed={unplacedOnly} onClick={() => setUnplacedOnly(true)}>
             미배치
           </button>
         </div>
@@ -135,8 +129,7 @@ type PoolCardProps = {
 };
 
 function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
-  // 설명 미리보기: 서식·인용 기호 없이 한 줄로 (챕터는 없음)
-  const preview = card.kind === 'chapter' ? '' : toPlainText(card.description).replace(/^│ /gm, '').replace(/\s*\n\s*/g, ' ').trim();
+  const preview = card.kind === 'chapter' ? '' : toPlainText(card.description, '').replace(/\s*\n\s*/g, ' ').trim();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: POOL_PREFIX + card.id,
     data: { cardId: card.id },
@@ -145,7 +138,7 @@ function PoolCard({ card, count, onEdit, onAdd, onHover }: PoolCardProps) {
   return (
     <li
       ref={setNodeRef}
-      className={['card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging'].filter(Boolean).join(' ')}
+      className={cx('card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging')}
       onMouseEnter={() => onHover(card.id)}
       onMouseLeave={() => onHover(null)}
       {...dragProps(listeners, attributes, onEdit)}

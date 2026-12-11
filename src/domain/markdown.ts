@@ -136,8 +136,8 @@ export function serializeLines(lines: Line[]): string {
     .replace(/\n+$/, '');
 }
 
-/** 서식 기호를 뺀 텍스트 (불릿은 "•", 인용은 "│") */
-export function toPlainText(src: string): string {
+/** 서식 기호를 뺀 텍스트 (불릿은 "•", 인용 줄 앞은 quoteMark) */
+export function toPlainText(src: string, quoteMark = '│ '): string {
   let n = 0;
   return parseLines(src)
     .map(({ kind, parts }) => {
@@ -145,7 +145,7 @@ export function toPlainText(src: string): string {
       const body = parts.map((s) => s.text).join('');
       if (kind === 'bullet') return `• ${body}`;
       if (kind === 'ordered') return `${n}. ${body}`;
-      if (kind === 'quote') return `│ ${body}`;
+      if (kind === 'quote') return quoteMark + body;
       return body;
     })
     .join('\n');

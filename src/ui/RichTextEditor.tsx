@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { inlinePart, parseLines, serializeLines, type Inline, type Line, type LineKind, type Style } from '../domain/markdown';
+import { cx } from './cx';
 
 /**
  * 서식이 바로 보이는 설명 편집기 (contentEditable + execCommand, 값은 Markdown).
@@ -18,7 +19,6 @@ const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'quote', label: '“', title: '인용 (줄 앞에서 "> ")' },
 ];
 
-/** 커서가 인용 안에 있나 */
 const inQuote = () => {
   const node = document.getSelection()?.anchorNode;
   const el = node instanceof Element ? node : node?.parentElement;
@@ -101,7 +101,7 @@ export function RichTextEditor({ value, onChange, label, placeholder }: Props) {
             key={t.cmd}
             type="button"
             title={t.title}
-            className={`tool-${t.cmd} ${active[t.cmd] ? 'is-active' : ''}`}
+            className={cx(`tool-${t.cmd}`, active[t.cmd] && 'is-active')}
             onMouseDown={(e) => e.preventDefault()} // 선택 영역 유지
             onClick={() => run(t.cmd)}
           >

@@ -3,6 +3,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import type { Card, Timeline, TimelineItem } from '../domain/types';
 import { Markdown } from './Markdown';
+import { cx } from './cx';
 import { CardTags } from './Tag';
 import { Icon } from './Icon';
 import { dragProps } from './dragProps';
@@ -27,7 +28,7 @@ export function TimelineView({ timeline, showDescription, showTags, cards, highl
   const { setNodeRef, isOver } = useDroppable({ id: TIMELINE_DROP_ID });
   return (
     <SortableContext items={timeline.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-      <ol ref={setNodeRef} className={`timeline ${isOver ? 'is-over' : ''}`}>
+      <ol ref={setNodeRef} className={cx('timeline', isOver && 'is-over')}>
         {timeline.items.length === 0 && (
           <li className="muted empty">보관함에서 카드를 끌어오거나 ＋ 를 누르세요.</li>
         )}
@@ -72,13 +73,10 @@ function TimelineCard({ item, card, showDescription, showTags, highlighted, gap,
     data: { cardId: card.id },
   });
 
-  const isChapter = card.kind === 'chapter';
-  const classes = ['card', isChapter && 'is-chapter', isDragging && 'is-dragging', highlighted && 'is-highlighted'].filter(Boolean).join(' ');
-
   return (
     <li
       ref={setNodeRef}
-      className={classes}
+      className={cx('card', card.kind === 'chapter' && 'is-chapter', isDragging && 'is-dragging', highlighted && 'is-highlighted')}
       style={{
         transform: gap === null ? CSS.Transform.toString(transform) : gap ? `translateY(${GAP}px)` : undefined,
         transition: gap === null ? transition : 'transform 150ms ease',
