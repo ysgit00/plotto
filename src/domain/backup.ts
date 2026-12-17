@@ -1,9 +1,10 @@
-import { createProject } from './project';
+import { createProject, newNote } from './project';
 import { normalizeTag } from './tags';
-import type { Card, Project, Timeline } from './types';
+import type { Card, Note, Project, Timeline } from './types';
 
 const FORMAT = 'plotto';
-const SCHEMA_VERSION = 1;
+/** 2: memo → notes */
+const SCHEMA_VERSION = 2;
 
 type BackupFile = {
   format: typeof FORMAT;
@@ -70,12 +71,21 @@ export function importProjectFile(text: string): Project {
     return { id: t.id, name: t.name, items };
   });
 
+  // 버전 1 은 메모가 하나(memo)
+  const rawNotes: unknown[] = Array.isArray(p.notes) ? p.notes : typeof p.memo === 'string' ? [newNote(undefined, p.memo)] : [];
+  const notes: Note[] = rawNotes.map((n) => {
+    if (!isObject(n) || typeof n.id !== 'string' || typeof n.name !== 'string' || typeof n.content !== 'string') {
+      throw new BackupError('메모 데이터가 손상되었습니다.');
+    }
+    return { id: n.id, name: n.name, content: n.content };
+  });
+
   const project = createProject(p.name, typeof p.summary === 'string' ? p.summary : '');
   return {
     ...project,
-    ...(typeof p.memo === 'string' && p.memo && { memo: p.memo }),
     cards,
     timelines: timelines.length ? timelines : project.timelines,
+    notes: notes.length ? notes : project.notes,
   };
 }
 

@@ -20,15 +20,23 @@ export type Timeline = {
   items: TimelineItem[];
 };
 
+/** 자유 메모 */
+export type Note = {
+  id: string;
+  name: string;
+  /** 미니 Markdown + 소제목 */
+  content: string;
+};
+
 export type Project = {
   id: string;
   name: string;
   /** 한 줄 설명 (서식 없음, 없으면 키 생략) */
   summary?: string;
-  /** 자유 메모 (미니 Markdown + 소제목, 없으면 키 생략) */
-  memo?: string;
   version: number;
   updatedAt: string;
   cards: Record<string, Card>;
   timelines: Timeline[];
+  /** 항상 하나 이상 */
+  notes: Note[];
 };

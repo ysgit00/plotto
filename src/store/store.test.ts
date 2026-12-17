@@ -44,20 +44,21 @@ describe('undo/redo', () => {
   it('같은 키로 이어지는 메모 편집은 되돌리기 한 칸이다', () => {
     const s = useStore.getState();
     s.createProject('p');
-    s.setProjectMemo('a', 'k1');
-    s.setProjectMemo('ab', 'k1');
-    s.setProjectMemo('abc', 'k1');
+    const note = cur().notes[0].id;
+    s.updateNote(note, { content: 'a' }, 'k1');
+    s.updateNote(note, { content: 'ab' }, 'k1');
+    s.updateNote(note, { content: 'abc' }, 'k1');
     expect(useStore.getState().past).toHaveLength(1);
 
-    s.setProjectMemo('abcd', 'k2'); // 새 편집
+    s.updateNote(note, { content: 'abcd' }, 'k2'); // 새 편집
     expect(useStore.getState().past).toHaveLength(2);
 
     s.undo();
-    expect(cur().memo).toBe('abc');
-    s.setProjectMemo('abcX', 'k2'); // 되돌린 뒤엔 같은 키여도 새 칸
+    expect(cur().notes[0].content).toBe('abc');
+    s.updateNote(note, { content: 'abcX' }, 'k2'); // 되돌린 뒤엔 같은 키여도 새 칸
     expect(useStore.getState().past).toHaveLength(2);
     s.undo();
     s.undo();
-    expect(cur()).not.toHaveProperty('memo');
+    expect(cur().notes[0].content).toBe('');
   });
 });

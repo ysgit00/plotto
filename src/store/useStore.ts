@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import * as P from '../domain/project';
 import * as T from '../domain/tags';
-import type { Card, Project } from '../domain/types';
+import type { Card, Note, Project } from '../domain/types';
 import { STORAGE_KEY, storage } from './storage';
 
 const HISTORY_LIMIT = 50;
@@ -24,8 +24,6 @@ type Actions = {
   deleteProject: (id: string) => void;
   renameProject: (name: string) => void;
   setProjectSummary: (summary: string) => void;
-  /** mergeKey 가 같은 연속 편집은 되돌리기 한 칸으로 묶는다 */
-  setProjectMemo: (memo: string, mergeKey?: string) => void;
 
   addCard: (fields: Omit<Card, 'id'>) => void;
   updateCard: (cardId: string, patch: Partial<Omit<Card, 'id'>>) => void;
@@ -45,6 +43,12 @@ type Actions = {
   placeCard: (timelineId: string, cardId: string, index?: number) => void;
   moveItem: (timelineId: string, from: number, to: number) => void;
   removeItem: (timelineId: string, itemId: string) => void;
+
+  /** 새 메모의 id */
+  addNote: (name: string) => string | undefined;
+  /** mergeKey 가 같은 연속 편집은 되돌리기 한 칸으로 묶는다 */
+  updateNote: (noteId: string, patch: Partial<Omit<Note, 'id'>>, mergeKey?: string) => void;
+  deleteNote: (noteId: string) => void;
 
   undo: () => void;
   redo: () => void;
@@ -104,7 +108,6 @@ export const useStore = create<State & Actions>()(
           }),
         renameProject: (name) => edit((p) => P.renameProject(p, name)),
         setProjectSummary: (summary) => edit((p) => P.setProjectSummary(p, summary)),
-        setProjectMemo: (memo, mergeKey) => edit((p) => P.setProjectMemo(p, memo), mergeKey),
 
         addCard: (fields) => edit((p) => P.addCard(p, fields)),
         updateCard: (cardId, patch) => edit((p) => P.updateCard(p, cardId, patch)),
@@ -144,6 +147,14 @@ export const useStore = create<State & Actions>()(
         moveItem: (tid, from, to) => edit((p) => P.moveItem(p, tid, from, to)),
         removeItem: (tid, itemId) => edit((p) => P.removeItem(p, tid, itemId)),
 
+        addNote: (name) => {
+          edit((p) => P.addNote(p, name));
+          const { projects, currentProjectId } = get();
+          return currentProjectId ? projects[currentProjectId]?.notes.at(-1)?.id : undefined;
+        },
+        updateNote: (noteId, patch, mergeKey) => edit((p) => P.updateNote(p, noteId, patch), mergeKey),
+        deleteNote: (noteId) => edit((p) => P.deleteNote(p, noteId)),
+
         undo: () => travel('past'),
         redo: () => travel('future'),
       };
@@ -151,7 +162,12 @@ export const useStore = create<State & Actions>()(
     {
       name: STORAGE_KEY,
       storage,
-      version: 1,
+      // 2: memo → notes
+      version: 2,
+      migrate: (saved) => {
+        const s = saved as Pick<State, 'projects' | 'currentProjectId'>;
+        return { ...s, projects: Object.fromEntries(Object.entries(s.projects).map(([id, p]) => [id, P.migrateMemo(p)])) };
+      },
       partialize: (s) => ({ projects: s.projects, currentProjectId: s.currentProjectId }),
     },
   ),

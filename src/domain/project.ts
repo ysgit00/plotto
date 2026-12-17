@@ -1,9 +1,10 @@
 import { toPlainText } from './markdown';
-import type { Card, Project, Timeline } from './types';
+import type { Card, Note, Project, Timeline } from './types';
 
 const newId = () => crypto.randomUUID();
 
 export const newTimeline = (name = '타임라인 1'): Timeline => ({ id: newId(), name, items: [] });
+export const newNote = (name = '메모 1', content = ''): Note => ({ id: newId(), name, content });
 
 export function createProject(name: string, summary = ''): Project {
   return setProjectSummary({
@@ -13,6 +14,7 @@ export function createProject(name: string, summary = ''): Project {
     updatedAt: new Date().toISOString(),
     cards: {},
     timelines: [newTimeline()],
+    notes: [newNote()],
   }, summary);
 }
 
@@ -28,12 +30,6 @@ export function setProjectSummary(p: Project, summary: string): Project {
   const { summary: _old, ...rest } = p;
   const next = summary.replace(/\s+/g, ' ').trim().slice(0, SUMMARY_MAX);
   return next ? { ...rest, summary: next } : rest;
-}
-
-export function setProjectMemo(p: Project, memo: string): Project {
-  if ((p.memo ?? '') === memo) return p;
-  const { memo: _old, ...rest } = p;
-  return memo ? { ...rest, memo } : rest;
 }
 
 // ── 카드 ────────────────────────────────────────────
@@ -194,6 +190,32 @@ export function countByCard(t: Timeline): Map<string, number> {
 
 function mapTimeline(p: Project, timelineId: string, fn: (t: Timeline) => Timeline): Project {
   return { ...p, timelines: p.timelines.map((t) => (t.id === timelineId ? fn(t) : t)) };
+}
+
+// ── 메모 ────────────────────────────────────────────
+
+/** 메모가 하나(memo)뿐이던 때의 프로젝트를 notes 로 옮긴다 */
+export function migrateMemo(old: Omit<Project, 'notes'> & { memo?: string; notes?: Note[] }): Project {
+  const { memo, notes, ...rest } = old;
+  return { ...rest, notes: notes?.length ? notes : [newNote(undefined, memo)] };
+}
+
+export function addNote(p: Project, name: string): Project {
+  return { ...p, notes: [...p.notes, newNote(name)] };
+}
+
+export function updateNote(p: Project, noteId: string, patch: Partial<Omit<Note, 'id'>>): Project {
+  const note = p.notes.find((n) => n.id === noteId);
+  if (!note) return p;
+  const next = { ...note, ...patch };
+  if (next.name === note.name && next.content === note.content) return p;
+  return { ...p, notes: p.notes.map((n) => (n === note ? next : n)) };
+}
+
+/** 마지막 메모는 지우지 않는다 */
+export function deleteNote(p: Project, noteId: string): Project {
+  if (p.notes.length < 2) return p;
+  return { ...p, notes: p.notes.filter((n) => n.id !== noteId) };
 }
 
 /** 공백으로 나눈 단어가 제목·설명·#태그에 모두 있으면 일치 (대소문자 무시) */

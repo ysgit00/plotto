@@ -61,6 +61,7 @@ export function ProjectView({ project }: { project: Project }) {
   const [pane, setPane] = useState<Pane>('timeline');
   /** 오른쪽 영역: 타임라인, 메모, 또는 두 타임라인 비교 */
   const [view, setView] = useState<'timeline' | 'memo' | 'compare'>('timeline');
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [compareTid, setCompareTid] = useState<string | null>(null);
   /** 비교하는 동안 보관함 접기 */
   const [poolHidden, setPoolHidden] = useState(true);
@@ -248,7 +249,14 @@ export function ProjectView({ project }: { project: Project }) {
             {/* 보기를 바꾸면 스크롤은 맨 위부터 */}
             <div key={shown} className={cx('pane', shown === 'memo' ? 'memo-pane' : 'timeline-pane', shown === 'compare' && 'compare-pane')}>
               {shown === 'memo' ? (
-                <MemoPane memo={project.memo ?? ''} onChange={s.setProjectMemo} />
+                <MemoPane
+                  notes={project.notes}
+                  activeId={activeNoteId}
+                  onSelect={setActiveNoteId}
+                  onAdd={s.addNote}
+                  onUpdate={s.updateNote}
+                  onDelete={s.deleteNote}
+                />
               ) : shown === 'compare' && compareTimeline ? (
                 <>
                   <header className="pane-header compare-bar">

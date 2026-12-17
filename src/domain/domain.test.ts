@@ -117,11 +117,23 @@ describe('project', () => {
     ]);
   });
 
-  it('메모: 같으면 그대로, 비우면 지운다', () => {
+  it('메모: 바뀐 게 없으면 그대로, 마지막 메모는 지우지 않는다', () => {
     const { p } = setup();
-    const q = P.setProjectMemo(p, '메모');
-    expect(P.setProjectMemo(q, '메모')).toBe(q);
-    expect(P.setProjectMemo(q, '')).not.toHaveProperty('memo');
+    const [first] = p.notes;
+    const q = P.updateNote(p, first.id, { content: '내용' });
+    expect(P.updateNote(q, first.id, { content: '내용' })).toBe(q);
+    expect(P.deleteNote(q, first.id)).toBe(q);
+    const r = P.addNote(q, '설정');
+    expect(r.notes.map((n) => [n.name, n.content])).toEqual([['메모 1', '내용'], ['설정', '']]);
+    expect(P.deleteNote(r, first.id).notes.map((n) => n.name)).toEqual(['설정']);
+  });
+
+  it('하나뿐이던 메모(memo)를 첫 메모로 옮긴다. 이미 옮겼으면 그대로', () => {
+    const { notes: _n, ...old } = setup().p;
+    const q = P.migrateMemo({ ...old, memo: '옛 메모' });
+    expect(q).toEqual({ ...old, notes: [{ id: expect.any(String), name: '메모 1', content: '옛 메모' }] });
+    expect(P.migrateMemo(old).notes.map((n) => n.content)).toEqual(['']);
+    expect(P.migrateMemo(q)).toEqual(q);
   });
 
   it('moveItem 은 순서를 바꾸고, 범위 밖이면 그대로 둔다', () => {
@@ -276,8 +288,20 @@ describe('backup', () => {
 
   it('메모도 함께 옮긴다', () => {
     const { p } = setup();
-    expect(importProjectFile(exportProjectFile(P.setProjectMemo(p, '## 인물\n- 하나'))).memo).toBe('## 인물\n- 하나');
-    expect(importProjectFile(exportProjectFile(p))).not.toHaveProperty('memo');
+    const q = P.addNote(P.updateNote(p, p.notes[0].id, { content: '## 인물\n- 하나' }), '설정');
+    expect(importProjectFile(exportProjectFile(q)).notes).toEqual(q.notes);
+  });
+
+  it('메모가 하나뿐이던 버전 1 파일은 첫 메모로 옮긴다', () => {
+    const { p } = setup();
+    const file = JSON.parse(exportProjectFile(p));
+    file.schemaVersion = 1;
+    delete file.project.notes;
+    expect(importProjectFile(JSON.stringify(file)).notes.map((n) => n.content)).toEqual(['']);
+    file.project.memo = '옛 메모';
+    const imported = importProjectFile(JSON.stringify(file));
+    expect(imported.notes.map((n) => [n.name, n.content])).toEqual([['메모 1', '옛 메모']]);
+    expect(imported).not.toHaveProperty('memo');
   });
 
   it('타임라인이 없으면 하나 만든다', () => {
