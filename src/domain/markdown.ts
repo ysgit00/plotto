@@ -1,5 +1,6 @@
 /**
  * 미니 Markdown: **굵게**, *이탤릭*, ~~취소선~~, "- " 불릿, "1. " 번호 목록, "> " 인용, "## " 소제목(메모만).
+ * 목록은 줄 앞 공백으로 MAX_DEPTH 단계까지 들여 쓴다.
  * 서식 기호는 토글로 읽어 중첩도 처리. HTML 대신 구조만 돌려줘 XSS 걱정이 없다.
  */
 
@@ -14,12 +15,20 @@ export const inlinePart = (text: string, s: Style): Inline => ({
   ...(s.strike && { strike: true }),
 });
 export type LineKind = 'text' | 'bullet' | 'ordered' | 'quote' | 'heading';
-export type Line = { kind: LineKind; parts: Inline[] };
+/** depth: 목록의 들여쓰기 단계 (0 이면 생략) */
+export type Line = { kind: LineKind; parts: Inline[]; depth?: number };
+export type ListBlock = { type: 'list'; ordered: boolean; items: ListItem[] };
+type ListItem = { parts: Inline[]; children: ListBlock[] };
 type Block =
   | { type: 'paragraph'; lines: Inline[][] }
   | { type: 'quote'; lines: Inline[][] }
   | { type: 'heading'; parts: Inline[] }
-  | { type: 'list'; ordered: boolean; items: Inline[][] };
+  | ListBlock;
+
+/** 목록 단계 수 */
+export const MAX_DEPTH = 3;
+/** 한 단계 들여쓰기. 4칸이어야 다른 Markdown 앱에서도 번호 목록의 하위로 읽힌다 */
+const INDENT = '    ';
 
 const BULLET = /^\s*[-*]\s+/;
 const ORDERED = /^\s*\d+[.)]\s+/;
@@ -60,12 +69,25 @@ export function parseInline(src: string): Inline[] {
 }
 
 export function parseLines(src: string): Line[] {
+  // 이어지는 목록에서 지금 줄을 품은 단계들의 들여쓰기 폭
+  let widths: number[] = [];
+  const list = (kind: 'bullet' | 'ordered', line: string, marker: RegExp): Line => {
+    const width = line.match(/^\s*/)![0].replace(/\t/g, INDENT).length;
+    // 2칸은 더 들어가야 하위 단계
+    while (widths.length && width < widths.at(-1)! + 2) widths.pop();
+    widths.push(width);
+    const depth = Math.min(widths.length, MAX_DEPTH) - 1;
+    return { kind, parts: parseInline(line.replace(marker, '')), ...(depth && { depth }) };
+  };
+
   return src.split('\n').map((line) => {
+    const isList = !QUOTE.test(line) && !HEADING.test(line);
+    if (isList && BULLET.test(line)) return list('bullet', line, BULLET);
+    if (isList && ORDERED.test(line)) return list('ordered', line, ORDERED);
+    widths = [];
     // 인용 안의 목록 기호는 글자로 (중첩 없음)
     if (QUOTE.test(line)) return { kind: 'quote', parts: parseInline(line.replace(QUOTE, '')) };
     if (HEADING.test(line)) return { kind: 'heading', parts: parseInline(line.replace(HEADING, '')) };
-    if (BULLET.test(line)) return { kind: 'bullet', parts: parseInline(line.replace(BULLET, '')) };
-    if (ORDERED.test(line)) return { kind: 'ordered', parts: parseInline(line.replace(ORDERED, '')) };
     return { kind: 'text', parts: parseInline(line) };
   });
 }
@@ -74,7 +96,7 @@ export function parseLines(src: string): Line[] {
 export function parseMarkdown(src: string): Block[] {
   const blocks: Block[] = [];
   let breakPara = true;
-  for (const { kind, parts } of parseLines(src)) {
+  for (const { kind, parts, depth = 0 } of parseLines(src)) {
     const prev = blocks.at(-1);
     if (kind === 'heading') {
       blocks.push({ type: 'heading', parts });
@@ -85,8 +107,17 @@ export function parseMarkdown(src: string): Block[] {
       breakPara = true;
     } else if (kind !== 'text') {
       const ordered = kind === 'ordered';
-      if (prev?.type === 'list' && prev.ordered === ordered) prev.items.push(parts);
-      else blocks.push({ type: 'list', ordered, items: [parts] });
+      // depth 만큼 마지막 항목 안으로 내려간다
+      let siblings: Block[] = blocks;
+      for (let d = 0; d < depth; d++) {
+        const parent = siblings.at(-1);
+        if (parent?.type !== 'list') break;
+        siblings = parent.items.at(-1)!.children;
+      }
+      const list = siblings.at(-1);
+      const item = { parts, children: [] };
+      if (list?.type === 'list' && list.ordered === ordered) list.items.push(item);
+      else siblings.push({ type: 'list', ordered, items: [item] });
       breakPara = true;
     } else if (parts.length === 0) {
       breakPara = true;
@@ -123,14 +154,31 @@ function serializeInline(parts: Inline[]): string {
   return out;
 }
 
+/** 줄을 차례로 넣으면 목록 줄의 들여쓰기와 번호를 준다. 번호는 단계마다 따로 센다 */
+function listCounter() {
+  let counts: number[] = [];
+  return ({ kind, depth = 0 }: Line) => {
+    if (kind !== 'bullet' && kind !== 'ordered') {
+      counts = [];
+      return { indent: '', n: 0 };
+    }
+    // 부모 없이 건너뛴 단계는 당긴다
+    const d = Math.min(depth, counts.length);
+    const n = kind === 'ordered' ? (counts[d] ?? 0) + 1 : 0;
+    counts = [...counts.slice(0, d), n];
+    return { indent: INDENT.repeat(d), n };
+  };
+}
+
 export function serializeLines(lines: Line[]): string {
-  let n = 0;
+  const count = listCounter();
   return lines
-    .map(({ kind, parts }) => {
-      n = kind === 'ordered' ? n + 1 : 0;
+    .map((line) => {
+      const { kind, parts } = line;
+      const { indent, n } = count(line);
       const body = serializeInline(parts);
-      if (kind === 'bullet') return `- ${body}`;
-      if (kind === 'ordered') return `${n}. ${body}`;
+      if (kind === 'bullet') return `${indent}- ${body}`;
+      if (kind === 'ordered') return `${indent}${n}. ${body}`;
       if (kind === 'quote') return body ? `> ${body}` : '>';
       if (kind === 'heading') return body ? `## ${body}` : '##';
       // 목록·인용·소제목 기호로 시작하는 일반 줄은 이스케이프
@@ -146,13 +194,14 @@ export function serializeLines(lines: Line[]): string {
 
 /** 서식 기호를 뺀 텍스트 (불릿은 "•", 인용 줄 앞은 quoteMark) */
 export function toPlainText(src: string, quoteMark = '│ '): string {
-  let n = 0;
+  const count = listCounter();
   return parseLines(src)
-    .map(({ kind, parts }) => {
-      n = kind === 'ordered' ? n + 1 : 0;
+    .map((line) => {
+      const { kind, parts } = line;
+      const { indent, n } = count(line);
       const body = parts.map((s) => s.text).join('');
-      if (kind === 'bullet') return `• ${body}`;
-      if (kind === 'ordered') return `${n}. ${body}`;
+      if (kind === 'bullet') return `${indent}• ${body}`;
+      if (kind === 'ordered') return `${indent}${n}. ${body}`;
       if (kind === 'quote') return quoteMark + body;
       return body;
     })

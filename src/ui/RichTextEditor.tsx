@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { inlinePart, parseLines, serializeLines, type Inline, type Line, type LineKind, type Style } from '../domain/markdown';
+import { inlinePart, MAX_DEPTH, parseLines, serializeLines, type Inline, type Line, type LineKind, type Style } from '../domain/markdown';
 import { cx } from './cx';
 
 /**
@@ -14,8 +14,8 @@ const TOOLS: { cmd: Command; label: string; title: string }[] = [
   { cmd: 'bold', label: 'B', title: '굵게 (Ctrl+B)' },
   { cmd: 'italic', label: 'I', title: '이탤릭 (Ctrl+I)' },
   { cmd: 'strikeThrough', label: 'S', title: '취소선 (Ctrl+Shift+X)' },
-  { cmd: 'insertUnorderedList', label: '•', title: '불릿 목록 (Ctrl+Shift+8, 줄 앞에서 "- ")' },
-  { cmd: 'insertOrderedList', label: '1.', title: '번호 목록 (Ctrl+Shift+7, 줄 앞에서 "1. ")' },
+  { cmd: 'insertUnorderedList', label: '•', title: '불릿 목록 (Ctrl+Shift+8, 줄 앞에서 "- ", 들여쓰기 Tab)' },
+  { cmd: 'insertOrderedList', label: '1.', title: '번호 목록 (Ctrl+Shift+7, 줄 앞에서 "1. ", 들여쓰기 Tab)' },
   { cmd: 'quote', label: '“', title: '인용 (줄 앞에서 "> ")' },
   { cmd: 'heading', label: 'H', title: '소제목 (줄 앞에서 "## ")' },
 ];
@@ -102,6 +102,13 @@ export function RichTextEditor({ value, onChange, label, placeholder, headings =
       }
       return;
     }
+    if (e.key === 'Tab' && !e.altKey && ref.current) {
+      const items = selectedItems(ref.current);
+      if (!items.length) return; // 목록 밖에서는 다음 요소로 이동
+      e.preventDefault();
+      if (shiftItems(ref.current, items, e.shiftKey)) emit();
+      return;
+    }
     if (e.key === ' ' && ref.current && autoFormat(ref.current, headings)) {
       e.preventDefault();
       emit();
@@ -144,6 +151,43 @@ export function RichTextEditor({ value, onChange, label, placeholder, headings =
       />
     </div>
   );
+}
+
+/** 선택에 걸친 목록 항목 */
+function selectedItems(root: HTMLElement): HTMLLIElement[] {
+  const sel = document.getSelection();
+  if (!sel?.rangeCount || !root.contains(sel.anchorNode)) return [];
+  const range = sel.getRangeAt(0);
+  return [...root.querySelectorAll('li')].filter((li) => range.intersectsNode(li));
+}
+
+const isList = (el: Element | null) => el?.tagName === 'UL' || el?.tagName === 'OL';
+
+/** 보이는 단계. 부모 항목 없이 겹친 목록(부모만 밖으로 뺐을 때)은 세지 않는다 (CSS 도 들여 쓰지 않음) */
+const depthOf = (li: HTMLElement) => {
+  let depth = 0;
+  for (let el = li.parentElement; el && isList(el.parentElement); el = el.parentElement) {
+    if (el.previousElementSibling) depth++;
+  }
+  return depth;
+};
+
+/** 목록 항목을 한 단계 안(또는 밖)으로. 옮길 수 없으면 false */
+function shiftItems(root: HTMLElement, items: HTMLLIElement[], out: boolean): boolean {
+  if (out) {
+    const before = depthOf(items[0]);
+    if (items.some((li) => depthOf(li) === 0)) return false;
+    // 겹친 목록에서는 보이는 단계가 줄 때까지
+    for (let i = 0; i < MAX_DEPTH; i++) {
+      document.execCommand('outdent');
+      const first = selectedItems(root)[0];
+      if (!first || depthOf(first) < before) break;
+    }
+    return true;
+  }
+  // 첫 항목은 위에 부모가 될 항목이 있어야 한다
+  if (!items[0].previousElementSibling || items.some((li) => depthOf(li) >= MAX_DEPTH - 1)) return false;
+  return document.execCommand('indent');
 }
 
 /** 줄 맨 앞 "- "·"* " → 불릿, "1. " → 번호 목록, "> " → 인용, "## " → 소제목. 바꿨으면 true */
@@ -207,7 +251,10 @@ function linesToDom(lines: Line[]): DocumentFragment {
   const frag = document.createDocumentFragment();
   // 이어지는 목록·인용 줄은 한 묶음 (인용은 줄마다 div)
   let list = null as HTMLElement | null;
-  for (const { kind, parts } of lines) {
+  // 열려 있는 목록들 (바깥 → 안)
+  let lists: HTMLElement[] = [];
+  for (const { kind, parts, depth = 0 } of lines) {
+    if (kind !== 'bullet' && kind !== 'ordered') lists = [];
     if (kind === 'heading') {
       const h = document.createElement('h2');
       h.append(parts.length ? inlineToDom(parts) : document.createElement('br'));
@@ -231,13 +278,18 @@ function linesToDom(lines: Line[]): DocumentFragment {
       continue;
     }
     const tag = kind === 'ordered' ? 'OL' : 'UL';
-    if (list?.tagName !== tag) {
-      list = document.createElement(tag);
-      frag.append(list);
+    list = null;
+    lists = lists.slice(0, depth + 1);
+    if (lists.length <= depth || lists[depth].tagName !== tag) {
+      lists = lists.slice(0, depth);
+      const el = document.createElement(tag);
+      // execCommand('indent') 처럼 하위 목록은 li 가 아니라 목록 바로 아래에
+      (lists.at(-1) ?? frag).append(el);
+      lists.push(el);
     }
     const li = document.createElement('li');
-    li.append(inlineToDom(parts));
-    list.append(li);
+    li.append(parts.length ? inlineToDom(parts) : document.createElement('br'));
+    lists[depth].append(li);
   }
   return frag;
 }
@@ -252,13 +304,13 @@ function domToLines(root: HTMLElement): Line[] {
     lines.push(cur);
     cur = { kind: 'text', parts: [] };
   };
-  const startBlock = (kind: LineKind) => {
+  const startBlock = (kind: LineKind, depth = 0) => {
     if (cur.parts.length) flush();
-    cur.kind = kind;
+    cur = { kind, parts: [], ...(depth && { depth }) };
   };
 
-  /** listKind: 목록 안이면 그 종류, 인용 안이면 'quote' */
-  const walk = (node: Node, style: Style, listKind: LineKind) => {
+  /** listKind: 목록 안이면 그 종류, 인용 안이면 'quote'. depth: 목록 단계 */
+  const walk = (node: Node, style: Style, listKind: LineKind, depth = -1) => {
     const plain = listKind === 'quote' ? 'quote' : 'text';
     if (node.nodeType === Node.TEXT_NODE) {
       const text = (node.textContent ?? '').replace(/[\n\u200b]/g, '').replace(/\u00a0/g, ' ');
@@ -280,12 +332,12 @@ function domToLines(root: HTMLElement): Line[] {
     if (tag === 'I' || tag === 'EM' || css.fontStyle === 'italic') next.italic = true;
     if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL' || css.textDecoration.includes('line-through')) next.strike = true;
 
-    const kids = () => node.childNodes.forEach((c) => walk(c, next, listKind));
+    const kids = () => node.childNodes.forEach((c) => walk(c, next, listKind, depth));
     if (tag === 'UL' || tag === 'OL') {
       startBlock(plain);
-      node.childNodes.forEach((c) => walk(c, next, tag === 'OL' ? 'ordered' : 'bullet'));
+      node.childNodes.forEach((c) => walk(c, next, tag === 'OL' ? 'ordered' : 'bullet', depth + 1));
     } else if (tag === 'LI') {
-      startBlock(listKind === 'ordered' ? 'ordered' : 'bullet');
+      startBlock(listKind === 'ordered' ? 'ordered' : 'bullet', Math.max(depth, 0));
       kids();
       if (cur.parts.length) flush();
     } else if (tag === 'H1' || tag === 'H2' || tag === 'H3') {

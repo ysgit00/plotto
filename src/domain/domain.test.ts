@@ -160,8 +160,8 @@ describe('markdown', () => {
           ],
         ],
       },
-      { type: 'list', ordered: false, items: [[{ text: 'x' }]] },
-      { type: 'list', ordered: true, items: [[{ text: 'y' }]] },
+      { type: 'list', ordered: false, items: [{ parts: [{ text: 'x' }], children: [] }] },
+      { type: 'list', ordered: true, items: [{ parts: [{ text: 'y' }], children: [] }] },
     ]);
   });
 
@@ -208,6 +208,43 @@ describe('markdown', () => {
     expect(md).toBe('> **대사**\n>\n\\> 글자');
     expect(parseLines(md)).toEqual(lines);
     expect(toPlainText(md)).toBe('│ 대사\n│ \n> 글자');
+  });
+});
+
+describe('목록 들여쓰기', () => {
+  const li = (kind: 'bullet' | 'ordered', text: string, depth = 0): Line => ({ kind, parts: [{ text }], ...(depth && { depth }) });
+
+  it('왕복이 보존되고, 번호는 단계마다 따로 센다', () => {
+    const lines = [li('ordered', 'a'), li('bullet', 'b', 1), li('ordered', 'c', 2), li('ordered', 'd', 2), li('ordered', 'e'), li('ordered', 'f', 1)];
+    const md = serializeLines(lines);
+    expect(md).toBe('1. a\n    - b\n        1. c\n        2. d\n2. e\n    1. f');
+    expect(parseLines(md)).toEqual(lines);
+    expect(toPlainText(md)).toBe('1. a\n    • b\n        1. c\n        2. d\n2. e\n    1. f');
+  });
+
+  it('공백 2칸·탭도 읽고, 첫 줄은 항상 맨 바깥, 너무 깊으면 마지막 단계로', () => {
+    const depths = (src: string) => parseLines(src).map((l) => l.depth ?? 0);
+    expect(depths('- a\n  - b\n    - c\n      - d\n  - e\n - f')).toEqual([0, 1, 2, 2, 1, 0]);
+    expect(depths('1. a\n\t- b')).toEqual([0, 1]);
+    expect(depths('    - a\n    - b\n글\n    - c')).toEqual([0, 0, 0, 0]);
+    expect(serializeLines([li('bullet', 'a', 2), li('bullet', 'b', 2)])).toBe('- a\n    - b');
+  });
+
+  it('하위 목록은 부모 항목 안에 든다', () => {
+    const item = (text: string, children: unknown[] = []) => ({ parts: [{ text }], children });
+    expect(parseMarkdown('- a\n  1. b\n  - c\n- d')).toEqual([
+      {
+        type: 'list',
+        ordered: false,
+        items: [
+          item('a', [
+            { type: 'list', ordered: true, items: [item('b')] },
+            { type: 'list', ordered: false, items: [item('c')] },
+          ]),
+          item('d'),
+        ],
+      },
+    ]);
   });
 });
 

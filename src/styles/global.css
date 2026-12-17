@@ -377,9 +377,13 @@ button.chip:hover:not(:disabled) { background: var(--hover); border-color: var(-
 .md ul, .md ol { padding-left: 20px; margin-bottom: 6px; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }
+.md :is(ul, ol) ul { list-style: circle; }
+.md :is(ul, ol) :is(ul, ol) ul { list-style: square; }
+.md :is(ul, ol) :is(ul, ol) { margin-bottom: 0; }
 .md :is(h2, h3) { margin: 12px 0 6px; font-size: 1.1rem; font-weight: 700; }
 .md :is(h2, h3):first-child { margin-top: 0; }
 .md blockquote { margin: 0 0 6px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.rte-body :is(ul, ol) > :is(ul, ol):first-child { padding-left: 0; } /* 부모 항목 없이 겹친 목록 */
 .rte-body blockquote { margin: 0; } /* 편집기는 줄마다 blockquote 라 틈 없이 */
 
 /* ── 이름 인라인 편집 ───────────────── */
