@@ -142,7 +142,7 @@ input[type='checkbox']:checked::before { background: var(--bg); transform: trans
 .project-list { max-width: 640px; margin: 0 auto; padding: 40px 16px; display: grid; gap: 20px; }
 .project-list .empty { display: grid; justify-items: center; gap: 12px; padding: 48px 0; }
 .project-list ul { display: grid; border-top: 1px solid var(--line); }
-.project-list li { position: relative; padding: 14px 4px; border-bottom: 1px solid var(--line); transition: background 0.12s; }
+.project-list li { position: relative; padding: 14px 8px 14px 16px; border-bottom: 1px solid var(--line); transition: background 0.12s; }
 .project-info { display: grid; justify-items: start; gap: 6px; min-width: 0; }
 .project-info .link { font-size: 1.05rem; font-weight: 600; }
 /* 줄 어디를 눌러도 열리게: 제목 버튼의 클릭 영역을 줄 전체로 (다른 버튼은 위로) */
